@@ -7,7 +7,6 @@ using SpaceEngineersVR.Config;
 using SpaceEngineersVR.GUI;
 using SpaceEngineersVR.Wrappers;
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using Valve.VR;
@@ -326,37 +325,55 @@ namespace SpaceEngineersVR.Plugin
         internal static bool CanResumeMenu(bool worldReady,bool characterAlive,bool controlled,bool dialog,bool changed,int attempts) =>
             worldReady && characterAlive && controlled && !dialog && changed && attempts<2;
 
-        private static bool SteamVrRunning()
+        private static bool HeadsetPresent()
         {
-            var servers=Process.GetProcessesByName("vrserver");
-            foreach(var server in servers) server.Dispose();
-            if(servers.Length>0) return true;
-            // Proton exposes the host VR client here. Its Linux vrserver is outside the Windows process list.
-            if(string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PROTON_VR_RUNTIME"))) return false;
+            if(OpenVR.IsHmdPresent()) return true;
+            MyLog.Default.WriteLine("SpaceEngineersVR: No VR headset found, please plug one in and reboot the game to play");
+            return false;
+        }
+
+        private static bool ShouldTryVrScene()
+        {
             var error=EVRInitError.None;
-            OpenVR.Init(ref error,EVRApplicationType.VRApplication_Background);
-            if(error!=EVRInitError.None) return false;
-            OpenVR.Shutdown();
-            return true;
+            try
+            {
+                OpenVR.Init(ref error,EVRApplicationType.VRApplication_Background);
+            }
+            catch(Exception ex)
+            {
+                Logger.Warning(ex,"OpenVR background check failed");
+#if LINUX
+                // Native Linux bridges may reject background mode; let scene initialization decide.
+                return HeadsetPresent();
+#else
+                return false;
+#endif
+            }
+            if(error!=EVRInitError.None)
+            {
+#if LINUX
+                Logger.Info($"OpenVR background check returned {error}; trying scene initialization");
+                return HeadsetPresent();
+#else
+                Logger.Info($"OpenVR background check returned {error}");
+                return false;
+#endif
+            }
+            try { return HeadsetPresent(); }
+            finally { OpenVR.Shutdown(); }
         }
 
         private bool Initialize()
         {
-            if(!SteamVrRunning())
-            {
-                Logger.Info("SteamVR is not running; continuing on the desktop");
-                return false;
-            }
-
             if (!OpenVR.IsRuntimeInstalled())
             {
                 MyLog.Default.WriteLine("SpaceEngineersVR: OpenVR not found!");
                 return false;
             }
 
-            if (!OpenVR.IsHmdPresent())
+            if(!ShouldTryVrScene())
             {
-                MyLog.Default.WriteLine("SpaceEngineersVR: No VR headset found, please plug one in and reboot the game to play");
+                Logger.Info("VR startup skipped; continuing on the desktop");
                 return false;
             }
 
