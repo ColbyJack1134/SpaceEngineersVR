@@ -56,9 +56,9 @@ namespace SpaceEngineersVR.Player
                 return aimed;
             }
             if(!(session?.ControlledEntity is MyShipController ship) || ship.Closed || ship.MarkedForClose ||
-                RemoteView.Current!=null || HelmetHud.NativeSuppressed ||
+                RemoteView.Current!=null && !RemoteView.ImmersiveCamera || HelmetHud.NativeSuppressed ||
                 session.CameraController is MySpectatorCameraController) return null;
-            var result=Read(MyHud.Crosshair,ship.WorldMatrix);
+            var result=Read(MyHud.Crosshair,ship.WorldMatrix,visibleOnly:!RemoteView.ImmersiveCamera);
             if(result==null) return null;
             CaptureEmp(result);
             result.Owner=ship.EntityId; result.Reload=ShipReload.Capture(ship);

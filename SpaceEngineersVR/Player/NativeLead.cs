@@ -38,7 +38,7 @@ namespace SpaceEngineersVR.Player
             var target=indicator?.TargetInfo?.Entity;
             var controlled=MySession.Static?.ControlledEntity;
             if(indicator?.HasTargetLock!=true || target==null || target.Closed || target.MarkedForClose || circle==null || circle.State.ToString()!="Visible" ||
-                RemoteView.Current!=null || HelmetHud.NativeSuppressed ||
+                RemoteView.Current?.Immersive==false || HelmetHud.NativeSuppressed ||
                 !NativeTargeting.Enabled(controlled)) return null;
             var native=lead.GetValue(indicator);
             var predictor=native==null ? null:prediction.GetValue(native) as MyLargeTurretTargetingSystem.MyPositionPrediction;

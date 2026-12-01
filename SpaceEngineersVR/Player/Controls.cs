@@ -226,7 +226,7 @@ namespace SpaceEngineersVR.Player
         public void Poll(InputMode mode)
         {
             if (mode == InputMode.Menu || mode == InputMode.Radial || mode == InputMode.Blocked) MenuSets.Update();
-            else if (mode == InputMode.Jetpack || mode == InputMode.Piloting || InputRouter.Flying) FlyingSets.Update();
+            else if (mode == InputMode.Jetpack || mode == InputMode.Piloting || InputRouter.Flying || RemoteView.Immersive) FlyingSets.Update();
             else WalkingSets.Update();
             bool swapped=Handedness.Swapped;
             foreach (var button in buttons) if(!swapped || button!=ThrustRoll && button!=Sprint) button.Update();

@@ -116,6 +116,13 @@ namespace SpaceEngineersVR.Player
             value.M14=value.M24=value.M34=0; value.M44=1;
             return value;
         }
+        internal static Matrix RenderHead(Matrix tracked,CameraRig.Frame rig)
+        {
+            if(rig?.RotationOnly==true) tracked.Translation=Vector3.Zero;
+            return tracked;
+        }
+        internal static void ZoomFrustum(ref float left,ref float right,ref float top,ref float bottom,float zoom)
+        { left/=zoom; right/=zoom; top/=zoom; bottom/=zoom; }
         public static Vector3 DirectedMove(Vector3 move, Vector3 forward)
         {
             return Vector3.TransformNormal(move,Matrix.CreateRotationY(PlanarYaw(forward)));

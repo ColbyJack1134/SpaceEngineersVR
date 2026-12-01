@@ -38,6 +38,11 @@ internal static class Program
                 UiTests.Initialize(game,Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SEVRPrototype","Reports","regression-data"));
                 RegressionTests.InitializeRenderer(game); SmoothFramesTests.Run(Console.WriteLine); return 0;
             }
+            if(args.Length==2 && args[1]=="--remote-view-test")
+            {
+                UiTests.Initialize(game,Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SEVRPrototype","Reports","regression-data"));
+                RegressionTests.InitializeRenderer(game); RegressionTests.RunRemoteView(Console.WriteLine); return 0;
+            }
             if(args.Length==2 && args[1]=="--warfare3-test")
             {
                 Warfare3(game); return 0;

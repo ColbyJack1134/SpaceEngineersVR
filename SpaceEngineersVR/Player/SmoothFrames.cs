@@ -75,6 +75,7 @@ namespace SpaceEngineersVR.Player
         }
         private static CameraRig.Frame RenderSample(CameraRig.Frame fallback)
         {
+            if(fallback?.RotationOnly==true || fallback?.Immersive==true) return fallback;
             if(!SmoothFramesBridge.Ready || from==null || to==null || !Main.WorldAvailable) return fallback;
             if(to.Rig!=null && to.Rig.Epoch!=fallback?.Epoch || to.Rig==null && fallback!=null) return fallback;
             var basis=Blend(Basis(from),Basis(to),amount);

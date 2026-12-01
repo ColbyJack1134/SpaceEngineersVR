@@ -62,7 +62,7 @@ namespace SpaceEngineersVR.Player
         internal static bool TryAim(out MatrixD pose)
         {
             pose=aim;
-            if(!Aiming || !Main.VrActive || ThirdPersonView.Active || SpectatorView.Active) return false;
+            if(!Aiming || !Main.VrActive || RemoteView.Immersive || ThirdPersonView.Active || SpectatorView.Active) return false;
             // The wheel and menus can take the gun hand.
             if(InputRouter.RadialOpen || Main.MenuOpen) return hasAim;
             var character=MySession.Static?.LocalCharacter;

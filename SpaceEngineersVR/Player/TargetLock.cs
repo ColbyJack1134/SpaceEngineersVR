@@ -116,6 +116,14 @@ namespace SpaceEngineersVR.Player
             origin=direction=Vector3D.Zero; feed=false;
             if(!hand.pose.isTracked) return false;
             var remote=RemoteView.Current;
+            if(remote?.Immersive==true)
+            {
+                var rig=RemoteView.ImmersiveRig;
+                if(rig==null) return false;
+                var tracked=(MatrixD)hand.AimTracking*rig.TrackingToWorld;
+                origin=tracked.Translation; direction=tracked.Forward;
+                return direction.IsValid() && direction.LengthSquared()>.5;
+            }
             if(remote!=null && RemoteView.ImageUV.HasValue && RemoteView.PointerHand==hand &&
                 FeedCamera.TryRay(remote.Source,RemoteView.ImageUV.Value,out origin,out direction)) return feed=true;
             if(!GridSelection.TryPointer(hand,out var pose)) return false;
@@ -166,6 +174,13 @@ namespace SpaceEngineersVR.Player
         {
             origin=direction=Vector3D.Zero;
             var remote=RemoteView.Current;
+            if(remote?.Immersive==true)
+            {
+                if(RemoteView.ImmersiveRig==null) return false;
+                var eye=RemoteView.ImmersiveHead(Player.Headset.pose.deviceToAbsolute.matrix);
+                origin=eye.Translation; direction=eye.Forward;
+                return true;
+            }
             if(remote!=null && FeedCamera.TryCentre(remote.Source,out origin,out direction)) return true;
             var controlled=MySession.Static?.ControlledEntity?.Entity as MyEntity;
             if(controlled==null) return false;

@@ -57,6 +57,7 @@ namespace SpaceEngineersVR.GUI
             ["VR data to [SEVR] programmable blocks"]="Head and hand data for [SEVR] blocks",
             ["Turret aim sensitivity"]="Stick aim speed in turrets",
             ["Camera zoom sensitivity"]="Zoom speed in cameras and turrets",
+            ["Immersive turret firing effects"]="Show muzzle flashes while using an immersive turret view",
             ["Pan sensitivity"]="View movement per hand drag",
             ["Pan glide"]="Coast after releasing a pan",
             ["Zoom glide"]="Coast after releasing a zoom",

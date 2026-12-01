@@ -446,7 +446,7 @@ namespace SpaceEngineersVR.Player
             forward.Normalize();
             return Matrix.CreateWorld(centre,forward,Math.Abs(Vector3.Dot(forward,head.Up))>.98f ? head.Backward : head.Up);
         }
-        public static void DrawWorld(Texture2D target,MatrixD viewMatrix,MatrixD projection,MatrixD trackingToWorld)
+        public static void DrawWorld(Texture2D target,MatrixD viewMatrix,MatrixD projection,MatrixD trackingToWorld,ShaderResourceView depth=null)
         {
             if (failed) return;
             try
@@ -471,7 +471,7 @@ namespace SpaceEngineersVR.Player
                 var info=BuildInfoPanel.Toolbar.Current;
                 if(current.Group==0 && BuildInfoPanel.Fresh(info,DateTime.UtcNow))
                     sprites.Add(BuildInfoPanel.Toolbar.WorldQuad(target.Device,info,BelowRing(anchor,size,info.Height),viewMatrix,projection));
-                NativeSprites.Draw(target,sprites,PhysicalSurface.SceneDepth());
+                NativeSprites.Draw(target,sprites,PhysicalSurface.SceneDepth(),depth);
             }
             catch (Exception ex) { drawn = null; recovery.Fail(ex, "Toolbar wheel rendering disabled"); RenderRecovery.Quietly(() => canvas?.Hide()); }
         }

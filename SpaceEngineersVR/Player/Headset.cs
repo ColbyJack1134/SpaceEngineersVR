@@ -53,10 +53,13 @@ namespace SpaceEngineersVR.Player
                 Matrix originInverse=rig?.OriginInverse ?? Player.RenderPlayerToAbsolute.inverted;
                 double scale=rig?.UnitsPerMeter ?? 1;
                 if(rig!=null) gameView=MatrixD.Invert(rig.Anchor);
-                if(RenderFrameBridge.Remote!=null) NativeGloves.Prepare(null);
+                var remote=RenderFrameBridge.Remote;
+                if(remote!=null && remote.Immersive!=(rig?.Immersive==true)) remote=null;
+                if(remote!=null) NativeGloves.Prepare(null);
                 DesktopCapture.Update(MyRender11.DeviceInstance);
-                RemoteFeed.Render(RenderFrameBridge.Remote);
-                MatrixD headView=VrMath.EyeView(gameView,renderPose.deviceToAbsolute.matrix,originInverse,Matrix.Identity,scale);
+                RemoteFeed.Render(remote);
+                Matrix head=VrMath.RenderHead(renderPose.deviceToAbsolute.matrix,rig);
+                MatrixD headView=VrMath.EyeView(gameView,head,originInverse,Matrix.Identity,scale);
                 LcdFeed.Render(RenderFrameBridge.Lcds,headView);
                 NativeGloves.Prepare(rig,matrices.FarClipping);
                 resources=new EyeResolution.Scene(size);
@@ -65,7 +68,7 @@ namespace SpaceEngineersVR.Player
                 leftTexture = MyManagers.RwTexturesPool.BorrowRtv("SEVR.Left", output.X, output.Y, Format.R8G8B8A8_UNorm_SRgb);
                 rightTexture = MyManagers.RwTexturesPool.BorrowRtv("SEVR.Right", output.X, output.Y, Format.R8G8B8A8_UNorm_SRgb);
                 StereoRenderState.Begin(headView,
-                    rig?.ThirdPerson==true ? .005*scale : Math.Max(.03,matrices.NearClipping),matrices.LargeDistanceFarClipping);
+                    SceneNear(rig,matrices.NearClipping),matrices.LargeDistanceFarClipping);
                 ThirdPersonView.RecordTrace(rig);
                 StereoExposure.Begin();
                 float left=0,right=0,top=0,bottom=0;
@@ -73,12 +76,13 @@ namespace SpaceEngineersVR.Player
                 foreach(var eye in VrMath.Eyes)
                 {
                     OpenVR.System.GetProjectionRaw(eye,ref left,ref right,ref top,ref bottom);
+                    VrMath.ZoomFrustum(ref left,ref right,ref top,ref bottom,rig?.Zoom ?? 1);
                     signalLimits=Vector2.Min(signalLimits,new Vector2(Math.Min(-left,right),Math.Min(-top,bottom))*.96f);
                 }
-                WorldMarkers.BeginFrame(MatrixD.Invert(headView),markers,signalLimits,rig?.TrackingToWorld,crosshair,EyeResolution.HudWidth(size.X));
-                RenderEye(EVREye.Eye_Left, leftTexture, matrices, gameView, sceneCamera, originInverse,rig,out leftAmbient);
+                WorldMarkers.BeginFrame(MatrixD.Invert(headView),markers,signalLimits,rig?.RenderTrackingToWorld(renderPose.deviceToAbsolute.matrix),crosshair,EyeResolution.HudWidth(size.X));
+                RenderEye(EVREye.Eye_Left, leftTexture, matrices, gameView, sceneCamera, originInverse,rig,remote,out leftAmbient);
                 if(leftAmbient!=null) { new BorrowedRtvTexture(leftAmbient).Release(); leftAmbient=null; }
-                RenderEye(EVREye.Eye_Right, rightTexture, matrices, gameView, sceneCamera, originInverse,rig,out rightAmbient);
+                RenderEye(EVREye.Eye_Right, rightTexture, matrices, gameView, sceneCamera, originInverse,rig,remote,out rightAmbient);
                 SubmitEye(EVREye.Eye_Left,leftTexture);
                 SubmitEye(EVREye.Eye_Right,rightTexture);
                 GpuTiming.Begin(GpuTiming.Area.Companion);
@@ -127,17 +131,23 @@ namespace SpaceEngineersVR.Player
             EyeResolution.Mirror((SharpDX.Direct3D11.Texture2D)leftTexture.GetResource(),(SharpDX.Direct3D11.Texture2D)MyRender11.GetBackbuffer().GetResource());
         }
 
+        private static double SceneNear(CameraRig.Frame rig,double gameNear) =>
+            rig?.ThirdPerson==true ? .005*rig.UnitsPerMeter : Math.Max(Math.Max(.03,rig?.NearClip ?? 0),gameNear);
+
         private void RenderEye(EVREye eye, BorrowedRtvTexture target, EnvironmentMatrices env,
-            MatrixD gameView, SceneCamera sceneCamera, Matrix originInverse,CameraRig.Frame rig,out object ambientOcclusion)
+            MatrixD gameView, SceneCamera sceneCamera, Matrix originInverse,CameraRig.Frame rig,RemoteView.View remote,out object ambientOcclusion)
         {
             StereoRenderState.View=(int)eye;
             var timing=System.Diagnostics.Stopwatch.StartNew();
-            MatrixD view = VrMath.EyeView(gameView, renderPose.deviceToAbsolute.matrix,
+            Matrix head=VrMath.RenderHead(renderPose.deviceToAbsolute.matrix,rig);
+            MatrixD view = VrMath.EyeView(gameView, head,
                 originInverse, OpenVR.System.GetEyeToHeadTransform(eye).ToMatrix(),rig?.UnitsPerMeter ?? 1);
             MatrixD world = MatrixD.Invert(view);
             float l=0,r=0,t=0,b=0;
             OpenVR.System.GetProjectionRaw(eye, ref l, ref r, ref t, ref b);
-            double near = rig?.ThirdPerson==true ? .005*rig.UnitsPerMeter : Math.Max(0.03, env.NearClipping);
+            MatrixD handProjection=VrMath.Projection(l,r,t,b,.03);
+            VrMath.ZoomFrustum(ref l,ref r,ref t,ref b,rig?.Zoom ?? 1);
+            double near = SceneNear(rig,env.NearClipping);
             MatrixD projection = env.SetCamera(view,world,l,r,t,b,near,Dlss.Jitter((int)eye));
             Dlss.Capture((int)eye,env,projection);
             sceneCamera.Position = world.Translation;
@@ -145,12 +155,20 @@ namespace SpaceEngineersVR.Player
             var uiArea=eye==EVREye.Eye_Left ? GpuTiming.Area.WorldUiLeft : GpuTiming.Area.WorldUiRight;
             GpuTiming.Begin(sceneArea);
             long sceneStart=FeatureTiming.Start();
-            bool handLayer=RenderFrameBridge.Remote!=null || DesktopWindow.Current!=null || (RenderFrameBridge.Surfaces!=null && System.Linq.Enumerable.Any(RenderFrameBridge.Surfaces,s=>s.WindowPose.HasValue)) || Main.MenuOpen || Main.ShowDesktopPanel || MenuKeyboard.IsOpen;
+            bool handLayer=remote!=null || DesktopWindow.Current!=null || (RenderFrameBridge.Surfaces!=null && System.Linq.Enumerable.Any(RenderFrameBridge.Surfaces,s=>s.WindowPose.HasValue)) || Main.MenuOpen || Main.ShowDesktopPanel || MenuKeyboard.IsOpen;
             // The hand layer shares the scene's rasterization; DLSS resamples it with the scene depth.
             var sceneSize=MyRender11.Resolution;
             NativeHandLayer.Begin(sceneSize.X,sceneSize.Y,handLayer,rig?.ThirdPerson==true);
             Dlss.BeginParts(sceneSize);
-            try { MyRender11.DrawGameScene(target, out ambientOcclusion); }
+            try
+            {
+                if(rig?.HiddenActors?.Length>0)
+                {
+                    using(var hidden=ImmersiveOcclusion.Hide(rig))
+                        MyRender11.DrawGameScene(target, out ambientOcclusion);
+                }
+                else MyRender11.DrawGameScene(target, out ambientOcclusion);
+            }
             finally { NativeHandLayer.End(); Dlss.EndParts(); }
             FeatureTiming.End(eye==EVREye.Eye_Left ? FeatureTiming.Area.SceneLeft : FeatureTiming.Area.SceneRight,sceneStart);
             GpuTiming.End(sceneArea);
@@ -158,16 +176,19 @@ namespace SpaceEngineersVR.Player
             BloodOverlay.Draw((SharpDX.Direct3D11.Texture2D)target.GetResource(),projection);
             WorldMarkers.Draw((SharpDX.Direct3D11.Texture2D)target.GetResource(),view,projection);
             MatrixD trackingView=MatrixD.Invert((MatrixD)OpenVR.System.GetEyeToHeadTransform(eye).ToMatrix()*renderPose.deviceToAbsolute.matrix);
-            RemoteFeed.Draw((SharpDX.Direct3D11.Texture2D)target.GetResource(),RenderFrameBridge.Remote,trackingView,VrMath.Projection(l,r,t,b,.03),renderPose.deviceToAbsolute.matrix);
+            RemoteFeed.Draw((SharpDX.Direct3D11.Texture2D)target.GetResource(),remote,trackingView,VrMath.Projection(l,r,t,b,.03),renderPose.deviceToAbsolute.matrix);
             DesktopWindow.Draw((SharpDX.Direct3D11.Texture2D)target.GetResource(),trackingView,VrMath.Projection(l,r,t,b,.03));
-            if (Main.MenuOpen || rig?.ThirdPerson==true) MenuHands.DrawInWorld((SharpDX.Direct3D11.Texture2D)target.GetResource(),eye,Main.MenuOpen);
+            if (Main.MenuOpen || rig?.ThirdPerson==true || rig?.Immersive==true) MenuHands.DrawInWorld((SharpDX.Direct3D11.Texture2D)target.GetResource(),eye,Main.MenuOpen,RenderFrameBridge.Surfaces);
             SpatialUi.Draw((SharpDX.Direct3D11.Texture2D)target.GetResource(),view,projection,SmoothFrames.Surfaces(RenderFrameBridge.Surfaces));
             if(rig?.ThirdPerson==true && NativeGloves.Shown(true))
-                SpatialUi.Draw((SharpDX.Direct3D11.Texture2D)target.GetResource(),view,projection,RenderFrameBridge.Surfaces,tracking:true,trackingToWorld:rig.TrackingToWorld);
+                SpatialUi.Draw((SharpDX.Direct3D11.Texture2D)target.GetResource(),view,projection,RenderFrameBridge.Surfaces,tracking:true,trackingToWorld:rig.RenderTrackingToWorld(renderPose.deviceToAbsolute.matrix));
             SpatialUi.DrawFloating((SharpDX.Direct3D11.Texture2D)target.GetResource(),trackingView,VrMath.Projection(l,r,t,b,.03),RenderFrameBridge.Surfaces);
             FloatingKeyboard.Draw((SharpDX.Direct3D11.Texture2D)target.GetResource(),eye);
-            ToolbarWheel.DrawWorld((SharpDX.Direct3D11.Texture2D)target.GetResource(),view,projection,
-                rig?.TrackingToWorld ?? (MatrixD)originInverse*MatrixD.Invert(gameView));
+            if(rig?.Immersive==true)
+                ToolbarWheel.DrawWorld((SharpDX.Direct3D11.Texture2D)target.GetResource(),trackingView,handProjection,MatrixD.Identity,MenuHands.Depth);
+            else
+                ToolbarWheel.DrawWorld((SharpDX.Direct3D11.Texture2D)target.GetResource(),view,projection,
+                    rig?.RenderTrackingToWorld(renderPose.deviceToAbsolute.matrix) ?? (MatrixD)originInverse*MatrixD.Invert(gameView));
             if(!nativeGizmosUnavailable)
             {
                 try { NativeGizmos.DrawEye(target.Instance,RenderFrameBridge.Symmetry,RenderFrameBridge.Planets,view,projection); }

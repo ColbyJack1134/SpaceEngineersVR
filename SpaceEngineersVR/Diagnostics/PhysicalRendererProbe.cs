@@ -135,6 +135,7 @@ namespace SpaceEngineersVR.Diagnostics
             }
         }
         private static uint native=uint.MaxValue;
+        private static uint cameraLarge=uint.MaxValue,cameraSmall=uint.MaxValue;
         private static uint rigGrid=uint.MaxValue;
         private static int phase;
         private static CockpitRig[] rigs;
@@ -212,6 +213,12 @@ namespace SpaceEngineersVR.Diagnostics
                     {
                         native=MyRenderProxy.CreateRenderEntity("SEVR camera probe",CockpitRig.Find(CockpitLayout.Fighter).Model,MatrixD.Identity,MyMeshDrawTechnique.MESH,
                             RenderFlags.Visible|RenderFlags.CastShadows,(CullingOptions)0,Color.White,neutralPaint);
+                        cameraLarge=MyRenderProxy.CreateRenderEntity("SEVR large camera cutout","Models/Cubes/Large/Camera.mwm",MatrixD.CreateTranslation(50,0,0),MyMeshDrawTechnique.MESH,
+                            RenderFlags.Visible,(CullingOptions)0,Color.White,neutralPaint);
+                        cameraSmall=MyRenderProxy.CreateRenderEntity("SEVR small camera cutout","Models/Cubes/Small/Camera.mwm",MatrixD.CreateTranslation(51,0,0),MyMeshDrawTechnique.MESH,
+                            RenderFlags.Visible,(CullingOptions)0,Color.White,neutralPaint);
+                        MyRenderProxy.UpdateModelProperties(cameraLarge,"PaintedMetal_Colorable",RenderFlags.NoBackFaceCulling,0,null,null);
+                        MyRenderProxy.UpdateModelProperties(cameraSmall,"PaintedMetal_Colorable",RenderFlags.NoBackFaceCulling,0,null,null);
                         phase=24; BeginCameraHud(); next=DateTime.UtcNow.AddSeconds(6); return;
                     }
                     if(Environment.GetEnvironmentVariable("SEVR_PHYSICAL_COCKPITS_ONLY")=="1")
@@ -351,7 +358,14 @@ namespace SpaceEngineersVR.Diagnostics
                         Sandbox.Game.GUI.MyHudCameraOverlay.Enabled=false;
                         Sandbox.Game.GUI.MyHudCameraOverlay.TextureName=null;
                         if(Environment.GetEnvironmentVariable("SEVR_PHYSICAL_CAMERA_HUD_ONLY")=="1")
-                        { Stop(); Logger.Info("PHYSICAL RENDER SMOKE PASSED: selective native camera HUD and scene resource isolation only."); return; }
+                        {
+                            bool largeCut=ImmersiveOcclusion.ProbeMaterials(cameraLarge,RemoteView.CameraCutoutMaterials("LargeCameraBlock","Models/Cubes/Large/Camera.mwm"));
+                            bool smallCut=ImmersiveOcclusion.ProbeMaterials(cameraSmall,RemoteView.CameraCutoutMaterials("SmallCameraBlock","Models/Cubes/Small/Camera.mwm"));
+                            if(!largeCut || !smallCut)
+                                throw new InvalidOperationException("Native camera material cutout unavailable");
+                            Logger.Info("PASS native large/small camera cutout: at least one requested material matched per model");
+                            Stop(); Logger.Info("PHYSICAL RENDER SMOKE PASSED: selective native camera HUD, scene resources and material cutout."); return;
+                        }
                         options.CloseScreenNow(); EyeResolution.Recommend(2112,2304);
                         var display=Sandbox.Engine.Platform.VideoMode.MyVideoSettingsManager.CurrentDeviceSettings;
                         display.BackBufferWidth=1920; display.BackBufferHeight=1080; display.WindowMode=VRage.MyWindowModeEnum.Window;
@@ -507,19 +521,30 @@ namespace SpaceEngineersVR.Diagnostics
             if(DateTime.UtcNow<next) return;
             int index=(phase-100)/2;
             bool menusOnly=!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SEVR_PHYSICAL_MENUS_ONLY"));
-            bool setupOnly=Environment.GetEnvironmentVariable("SEVR_PHYSICAL_MENUS_ONLY")=="setup";
-            if(index>=(setupOnly ? 20:menusOnly ? 44:12))
+            string mode=Environment.GetEnvironmentVariable("SEVR_PHYSICAL_MENUS_ONLY");
+            bool setupOnly=mode=="setup",guideOnly=mode=="guide";
+            if(index>=(guideOnly ? 1:setupOnly ? 20:menusOnly ? 44:12))
             {
                 if(Environment.GetEnvironmentVariable("SEVR_PHYSICAL_MENUS_ONLY")=="actions" && (!symmetryPreviewsSaved || !rotationPreviewsSaved))
                     throw new InvalidOperationException("Native gameplay gizmo and placement indicator fixtures were not rendered");
                 if(options is AssignmentPreview preview) preview.Finish(); else options?.CloseScreenNow();options=null;
                 tooltipPreview?.CloseScreenNow(); tooltipPreview=null;
                 Stop();
-                Logger.Info(menusOnly ? "PHYSICAL RENDER SMOKE PASSED: native menu checks and gallery only." :
+                Logger.Info(guideOnly ? "PHYSICAL RENDER SMOKE PASSED: native helmet guide only." : menusOnly ? "PHYSICAL RENDER SMOKE PASSED: native menu checks and gallery only." :
                     "PHYSICAL RENDER SMOKE PASSED: native interface, camera HUD, hand layer, reference cockpit and menu gallery. Rig sweep excluded.");return;
             }
             if(phase%2==0)
             {
+                if(guideOnly)
+                {
+                    options?.CloseScreenNow();
+                    var helmetGuide=new GUI.BindingHelp(0);
+                    options=helmetGuide;
+                    options.RecreateControls(true);
+                    helmetGuide.ScrollTo(.18f);
+                    Sandbox.Graphics.GUI.MyGuiSandbox.AddScreen(options);
+                    next=DateTime.UtcNow.AddSeconds(2);phase++;return;
+                }
                 // Gallery indexes from 9 hold other captures.
                 if(index>0 && index<Math.Min(9,GUI.BindingHelp.TopicCount) && options is GUI.BindingHelp guide)
                 { guide.SelectTopic(index);next=DateTime.UtcNow.AddSeconds(2);phase++;return; }
@@ -599,8 +624,9 @@ namespace SpaceEngineersVR.Diagnostics
             }
             else
             {
+                if(guideOnly && options is GUI.BindingHelp helmetGuide) helmetGuide.ScrollTo(.18f);
                 if(index>=24 && index<29 && options is GUI.BindingHelp scrolled) scrolled.ScrollTo(index==25 ? .45f:1);
-                string name=index==43 ? "settings-turrets-cameras-native":index==42 ? "settings-search-native":index==41 ? "settings-tooltip-native":index==40 ? "settings-undo-native":index==39 ? "physical-flight-options-native":index==38 ? "flight-options-native":index==37 ? "body-options-native":
+                string name=guideOnly ? "guide-helmet-native":index==43 ? "settings-turrets-cameras-native":index==42 ? "settings-search-native":index==41 ? "settings-tooltip-native":index==40 ? "settings-undo-native":index==39 ? "physical-flight-options-native":index==38 ? "flight-options-native":index==37 ? "body-options-native":
                     index==36 ? "performance-options-native":index==35 ? "quick-toolbar-assignment-native":index==34 ? "settings-advanced-native":index==33 ? "settings-signals-native":index==32 ? "settings-hud-visibility-native":index==31 ? "settings-turning-native":index==30 ? "settings-character-native":index==29 ? "hand-alignment-native":index>=24 ? "guide-scrolled-"+index:index==9 ? "guide-common-bottom":index==22 ? "actions-recent-native":index==23 ? "actions-filtered-native":index<12 ? "menu-gallery-"+index : index<20 ? "settings-native-"+(index+25) : index==20 ? "main-vr-options":"pause-vr-options";
                 MyRenderProxy.TakeScreenshot(Vector2.One,Path.Combine(output,name+".png"),false,false,false);
                 next=DateTime.UtcNow.AddSeconds(1);
@@ -937,9 +963,11 @@ namespace SpaceEngineersVR.Diagnostics
             if(assignment!=null) { assignment.Finish(); assignment=null; }
             NativeGloves.Reset(); CockpitRender.Reset(); SmoothFramesTests.EndNativeCockpit();
             if (native!=uint.MaxValue) MyRenderProxy.RemoveRenderObject(native,MyRenderProxy.ObjectType.Entity);
+            if (cameraLarge!=uint.MaxValue) MyRenderProxy.RemoveRenderObject(cameraLarge,MyRenderProxy.ObjectType.Entity);
+            if (cameraSmall!=uint.MaxValue) MyRenderProxy.RemoveRenderObject(cameraSmall,MyRenderProxy.ObjectType.Entity);
             if(rigGrid!=uint.MaxValue) MyRenderProxy.RemoveRenderObject(rigGrid,MyRenderProxy.ObjectType.ManualCull);
             rigGrid=uint.MaxValue;
-            native=uint.MaxValue; Active=false;
+            native=cameraLarge=cameraSmall=uint.MaxValue; Active=false;
         }
         private static void BeginCameraHud()
         {

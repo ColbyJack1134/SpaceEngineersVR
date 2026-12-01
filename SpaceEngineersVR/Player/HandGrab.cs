@@ -73,7 +73,7 @@ namespace SpaceEngineersVR.Player
                 hand.Grip=Grip(controller)>(hand.Grip ? GripRelease:GripPress);
             }
             // A held grid survives the radial wheel (snap toggle) but not menus, seats, ladders, tools or the third person view.
-            bool keep=Main.VrActive && character!=null && !character.IsDead && !character.IsSitting && !character.IsOnLadder &&
+            bool keep=Main.VrActive && !RemoteView.Immersive && character!=null && !character.IsDead && !character.IsSitting && !character.IsOnLadder &&
                 MySession.Static.ControlledEntity==character && character.CurrentWeapon==null && !Main.MenuOpen && !ThirdPersonView.Active &&
                 (InputRouter.Gameplay || InputRouter.Mode==InputMode.Radial);
             bool flying=character?.JetpackComp?.TurnedOn==true;

@@ -38,7 +38,7 @@ namespace SpaceEngineersVR.Player
                 if(SprintAllowed && Controls.Static.Sprint.IsPressed) frame.Queue(MyControlsSpace.SPRINT);
                 // The Paint Gun polls the fire control.
                 if(PaintGun.Firing && PaintGun.Equipped) frame.Queue(MyControlsSpace.PRIMARY_TOOL_ACTION);
-                PlacementControls.Queue(frame, PlacementControls.Mode, Controls.Static.Fire.IsPressed,
+                if(!RemoteView.Immersive) PlacementControls.Queue(frame, PlacementControls.Mode, Controls.Static.Fire.IsPressed,
                     Controls.Static.ActionGripClick.IsPressed, ClearTerrain.Active);
             }
             frame.Advance(enabled);
@@ -47,13 +47,13 @@ namespace SpaceEngineersVR.Player
             radialFrame.Advance(radialEnabled);
         }
         // Support grip sprints on foot and descends on the jetpack; ladders use the stick.
-        internal static bool SprintAllowed => (InputRouter.Mode==InputMode.Walking || InputRouter.Mode==InputMode.Building) &&
+        internal static bool SprintAllowed => !RemoteView.Immersive && (InputRouter.Mode==InputMode.Walking || InputRouter.Mode==InputMode.Building) &&
             MySession.Static?.ControlledEntity is Sandbox.Game.Entities.Character.MyCharacter character && !character.IsOnLadder &&
             !WeaponHandling.ConsumesSupportGrip && ThirdPersonView.DescentReady && !PlacementControls.Adjusting;
         // A turret entered from a seat passes wheel jump to that seat, as on the desktop.
         internal static MyShipController WheelShip => InputRouter.Mode==InputMode.Piloting ? MySession.Static?.ControlledEntity as MyShipController :
             InputRouter.Mode==InputMode.Turret ? RemoteView.Previous as MyShipController : null;
-        internal static bool WheelJumpAllowed => WheelShip?.ControlWheels==true && !ToolbarWheel.QuickPending && !FloatingWindows.OwnsInput && !PlacementControls.Adjusting && !CockpitControls.Adjusting && !ThirdPersonView.Manipulating;
+        internal static bool WheelJumpAllowed => !RemoteView.Immersive && WheelShip?.ControlWheels==true && !ToolbarWheel.QuickPending && !FloatingWindows.OwnsInput && !PlacementControls.Adjusting && !CockpitControls.Adjusting && !ThirdPersonView.Manipulating;
         public static bool Read(MyStringId action, MyControlStateType type) =>
             Main.VrActive && !Main.MenuOpen &&
             (InputRouter.Gameplay && frame.Read(action,type) || InputRouter.RadialOpen && InputRouter.Mode==InputMode.Radial && radialFrame.Read(action,type)) &&

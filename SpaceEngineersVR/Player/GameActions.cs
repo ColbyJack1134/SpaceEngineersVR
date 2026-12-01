@@ -121,7 +121,8 @@ namespace SpaceEngineersVR.Player
         public static readonly ActionChoice AllActions=new ActionChoice("All actions",()=>MyGuiSandbox.AddScreen(new GUI.ActionBrowser()),true);
         public static readonly ActionChoice RelativeDampeners=new ActionChoice("Auto dampeners",DampenerTargeting.Activate);
         public static readonly ActionChoice Dampeners=new ActionChoice("Dampeners",() => ShipActionTarget?.SwitchDamping());
-        public static readonly ActionChoice ResetFeed=new ActionChoice("Reset camera screen",RemoteView.Recenter,enabled:()=>RemoteView.Current!=null);
+        public static readonly ActionChoice ResetFeed=new ActionChoice(()=>RemoteView.Immersive ? "Reset view" : "Reset camera screen",
+            ()=> { if(RemoteView.Immersive) RemoteView.ResetImmersiveView(); else RemoteView.Recenter(); },enabled:()=>RemoteView.Current!=null);
         public static readonly ActionChoice ResetScreens=new ActionChoice("Reset screens",WindowSpots.ResetAll,searchTerms:"recenter menu window position default");
         public static readonly ActionChoice ExitFeed=new ActionChoice(()=>RemoteView.RemoteGrid ? "Exit remote control":RemoteView.Turret ? "Exit turret":"Exit camera control",
             RemoteView.Exit,historyKey:"Exit feed");
@@ -185,17 +186,21 @@ namespace SpaceEngineersVR.Player
         }
         internal static ActionChoice[] CockpitBuildActions() => new[] { PauseAction,TerminalAction,CockpitBuild,ConfigureToolbarAction,PaletteAction,Building[17],Building[8],PlacementAction,BuildShapeAction };
         public static readonly ActionChoice FeedSignals=new ActionChoice(()=>RemoteView.SignalsLabel,RemoteView.CycleSignals,enabled:()=>RemoteView.Current!=null,historyKey:"Screen signals");
+        public static readonly ActionChoice FeedView=new ActionChoice(()=>RemoteView.Immersive ? "Return to feed" : "Next view",RemoteView.CycleView,
+            enabled:()=>RemoteView.Current!=null && RemoteView.CameraSource,historyKey:"Camera view");
         // One step of the screen frame's zoom buttons.
         public static readonly ActionChoice ZoomIn=new ActionChoice("Zoom in",()=>RemoteView.Zoom(-.12f),enabled:()=>RemoteView.Current!=null);
         public static readonly ActionChoice ZoomOut=new ActionChoice("Zoom out",()=>RemoteView.Zoom(.12f),enabled:()=>RemoteView.Current!=null);
-        public static readonly ActionChoice TurretAimAction=new ActionChoice(()=>TurretHeadAim.Label,()=> { RemoteView.CycleAim(); RemoteView.ReleaseInput(); },enabled:()=>TurretHeadAim.Available,historyKey:"Turret aim");
+        public static readonly ActionChoice TurretAimAction=new ActionChoice(()=>TurretHeadAim.Label,()=> { RemoteView.CycleAim(); RemoteView.ReleaseInput(); },enabled:()=>TurretHeadAim.Available && !RemoteView.Immersive,historyKey:"Turret aim");
         internal static string RemoteWheelTitle => CameraFeed ? "Camera" : RemoteView.Turret ? "Turret" : "Remote control";
-        internal static ActionChoice[] RemoteWheelActions() => RemoteWheelActions(TurretHeadAim.Available,RemoteView.Current!=null,CameraFeed);
+        internal static ActionChoice[] RemoteWheelActions() => RemoteWheelActions(TurretHeadAim.Available && !RemoteView.Immersive,RemoteView.Current!=null,CameraFeed);
         internal static ActionChoice[] RemoteWheelActions(bool aim,bool screen,bool camera)
         {
             var actions=new List<ActionChoice> { ExitFeed };
+            if(screen) actions.Add(FeedView);
             if(aim && !camera) actions.Add(TurretAimAction);
-            if(screen) actions.AddRange(new[] { FeedSignals,ZoomIn,ZoomOut });
+            if(screen && !RemoteView.Immersive) actions.Add(FeedSignals);
+            if(screen) actions.AddRange(new[] { ZoomIn,ZoomOut });
             if(camera) actions.AddRange(new[] { PreviousCamera,NextCamera });
             if(screen) actions.Add(ResetFeed);
             return actions.ToArray();
@@ -282,7 +287,7 @@ namespace SpaceEngineersVR.Player
             new ActionChoice("Clear terrain mode",ClearTerrain.Toggle,icon:NativeSprites.Hud("DrillIcon"),enabled:()=>ClearTerrain.Available,searchTerms:"drill dig tunnel alternate secondary toggle"),
             new ActionChoice("Signal visibility", CycleSignals),
             BlueprintsAction,
-            new ActionChoice("Switch view",ThirdPersonView.Toggle),
+            new ActionChoice("Switch view",RemoteView.CycleView),
             new ActionChoice("Reset view",ThirdPersonView.ResetView),
             new ActionChoice(()=>ThirdPersonView.ModeLabel,ThirdPersonView.CycleMode,historyKey:"Camera mode"),
             BroadcastAction,
@@ -398,6 +403,14 @@ namespace SpaceEngineersVR.Player
             return false;
         }
 
+        internal static void HandleImmersiveExit()
+        {
+            var c=Controls.Static;
+            if(!RemoteView.Active || !c.Interact.HasPressed || c.Unequip.RawPressed || c.ToolbarWheel.RawPressed || ArthurLcdBridge.Owns(Player.HandR)) return;
+            RemoteView.Exit();
+            InputRouter.Update();
+        }
+
         public static void HandleButtons(bool primaryUseHeld)
         {
             var c = Controls.Static;
@@ -465,7 +478,7 @@ namespace SpaceEngineersVR.Player
             if (c.SymmetrySetup.HasPressed) Execute(SymmetrySetupAction);
             if (c.PlacementMode.HasPressed) Execute(PlacementAction);
             if (c.ToggleSignals.HasPressed) CycleSignals();
-            if (c.ToggleView.HasPressed && !SpectatorView.Active) ThirdPersonView.Toggle();
+            if (c.ToggleView.HasPressed && !SpectatorView.Active) RemoteView.CycleView();
             if(c.SpectatorMode.HasPressed && !SpectatorView.Active) SpectatorView.Enter();
             if (c.CutGrid.HasPressed) new MyActionCutGrid().ExecuteAction();
             if (c.CopyGrid.HasPressed) new MyActionCopyGrid().ExecuteAction();

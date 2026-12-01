@@ -230,7 +230,7 @@ namespace SpaceEngineersVR.Player
                 bool firing=SeatFit.Eligible(SeatFit.Seat) && Controls.Static.Primary.IsPressed && !Controls.Static.Primary.HasPressed;
                 bool grabbingStick=Controls.Static.RightGripPressure.RawPosition.X>InteractionInput.GripReleased && CockpitControls.NearGrip(Player.HandR) ||
                     Controls.Static.LeftGripPressure.RawPosition.X>InteractionInput.GripReleased && CockpitControls.NearGrip(Player.HandL);
-                bool allowed=(bool)enabledProperty.GetValue(session) && Main.VrActive && !ThirdPersonView.Active && InputRouter.Gameplay && !Main.MenuOpen &&
+                bool allowed=(bool)enabledProperty.GetValue(session) && Main.VrActive && !RemoteView.Immersive && !ThirdPersonView.Active && InputRouter.Gameplay && !Main.MenuOpen &&
                     !ArthurLcdBridge.OwnsInput && !firing && !grabbingStick && !FloatingWindows.OwnsInput &&
                     MySession.Static?.LocalCharacter?.IsDead==false && MySession.Static.LocalCharacter.CurrentWeapon==null &&
                     Player.Headset.pose.isTracked && Player.HandR.pose.isTracked && Player.HandL.pose.isTracked &&

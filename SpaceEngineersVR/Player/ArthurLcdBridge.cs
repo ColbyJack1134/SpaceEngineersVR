@@ -125,7 +125,7 @@ namespace SpaceEngineersVR.Player
             PatchGroups.ArthurLcd.RemoveParts(); moduleType=null; failed=false; retry=DateTime.MinValue;
             prepared=dispatched=0;
         }
-        private static bool Allowed => Main.VrActive && !failed && InputRouter.Gameplay && !Main.MenuOpen && !ThirdPersonView.Active &&
+        private static bool Allowed => Main.VrActive && !failed && InputRouter.Gameplay && !Main.MenuOpen && !RemoteView.Immersive && !ThirdPersonView.Active &&
             MySession.Static?.LocalCharacter?.IsDead==false && MySession.Static.LocalCharacter.CurrentWeapon==null &&
             Player.Headset.pose.isTracked && !CockpitControls.Adjusting && !PlacementControls.OwnsTools;
         private static bool Free(Controller controller) => controller.pose.isTracked && !CockpitControls.Held(controller) &&

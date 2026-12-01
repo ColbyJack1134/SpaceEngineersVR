@@ -50,6 +50,7 @@ namespace SpaceEngineersVR.Player
         public static bool Manipulating => Active && (consumed || transition!=null);
         internal static bool FlightWhileManipulating => Manipulating && transition==null && InputRouter.Flying;
         public static bool Character => Active && subject is MyCharacter;
+        internal static bool Available => Plugin.PatchGroups.ThirdPerson.Enabled && Candidate!=null;
         public static bool Owns(MyEntity entity) => Active && entity==subject;
 
         private static MyEntity Candidate
@@ -110,6 +111,7 @@ namespace SpaceEngineersVR.Player
         }
         public static void ResetView()
         {
+            if(RemoteView.Immersive) { RemoteView.ResetImmersiveView(); return; }
             if(Active) Fade(Fit);
         }
         public static void CycleMode() => SetMode((Common.Config.ThirdPersonMode+1)%3);

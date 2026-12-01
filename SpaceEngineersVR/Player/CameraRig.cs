@@ -20,10 +20,19 @@ namespace SpaceEngineersVR.Player
             public readonly int Epoch;
             public readonly double UnitsPerMeter;
             public readonly bool ThirdPerson;
+            public readonly bool RotationOnly;
+            public readonly bool Immersive;
+            public readonly float Zoom;
+            public readonly uint[] HiddenActors;
+            public readonly string[] HiddenMaterials;
+            public readonly double NearClip;
             public readonly Control.Diorama.Scene Observer;
-            public Frame(MatrixD anchor,Matrix originInverse, int epoch = 0,double unitsPerMeter=1,bool thirdPerson=false,Control.Diorama.Scene observer=null)
-            { Anchor=anchor; OriginInverse=originInverse; Epoch=epoch; UnitsPerMeter=unitsPerMeter; ThirdPerson=thirdPerson; Observer=observer; }
-            public MatrixD TrackingToWorld => (MatrixD)OriginInverse*MatrixD.CreateScale(UnitsPerMeter)*Anchor;
+            private readonly MatrixD? trackingToWorld;
+            public Frame(MatrixD anchor,Matrix originInverse, int epoch = 0,double unitsPerMeter=1,bool thirdPerson=false,Control.Diorama.Scene observer=null,bool rotationOnly=false,MatrixD? trackingToWorld=null,float zoom=1,bool immersive=false,uint[] hiddenActors=null,string[] hiddenMaterials=null,double nearClip=0)
+            { Anchor=anchor; OriginInverse=originInverse; Epoch=epoch; UnitsPerMeter=unitsPerMeter; ThirdPerson=thirdPerson; Observer=observer; RotationOnly=rotationOnly; this.trackingToWorld=trackingToWorld; Zoom=zoom; Immersive=immersive; HiddenActors=hiddenActors; HiddenMaterials=hiddenMaterials; NearClip=nearClip; }
+            public MatrixD TrackingToWorld => trackingToWorld ?? (MatrixD)OriginInverse*MatrixD.CreateScale(UnitsPerMeter)*Anchor;
+            public MatrixD RenderTrackingToWorld(Matrix trackedHead) => Immersive ?
+                MatrixD.CreateTranslation(-(Vector3D)trackedHead.Translation)*(MatrixD)OriginInverse*Anchor : TrackingToWorld;
         }
         internal static void ApplyObserverCamera(VRage.Game.Utils.MyCamera camera,Frame observer)
         {
@@ -49,8 +58,8 @@ namespace SpaceEngineersVR.Player
         private static bool restoreBag;
         private static readonly System.Reflection.FieldInfo bagField=AccessTools.Field(typeof(MyCharacter),"m_enableBag");
         private static readonly Action<MyCharacter> refreshDepth=AccessTools.MethodDelegate<Action<MyCharacter>>(AccessTools.Method(typeof(MyCharacter),"UpdateNearFlag"));
-        internal static bool Detached => ThirdPersonView.Active || SpectatorView.Active;
-        public static Frame Current => SpectatorView.Current ?? ThirdPersonView.Current ?? RemoteView.SeatedRig ?? Volatile.Read(ref frame);
+        internal static bool Detached => ThirdPersonView.Active || SpectatorView.Active || RemoteView.Immersive;
+        public static Frame Current => SpectatorView.Current ?? RemoteView.ImmersiveRig ?? ThirdPersonView.Current ?? RemoteView.SeatedRig ?? Volatile.Read(ref frame);
         public static void Reset(bool forgetHeight=false)
         {
             epoch++;
@@ -117,9 +126,10 @@ namespace SpaceEngineersVR.Player
                 anchor=gravityUp ? VrMath.AdvanceYaw(anchor,lastBody,body,up) : VrMath.AdvanceAnchor(anchor,lastBody,body);
             }
             if (!thrusts) anchor=VrMath.Level(anchor,up);
-            character.EnableHead(ThirdPersonView.Character);
+            bool visibleBody=ThirdPersonView.Character || RemoteView.Immersive && RemoteView.CharacterAnchor;
+            character.EnableHead(visibleBody);
             Patches.CharacterDepthPatch.ApplyWorldDepth(character);
-            character.EnableBag(ThirdPersonView.Character);
+            character.EnableBag(visibleBody);
             eyeOffset.Y=(BodyFit.Fitting(character) ? BodyFit.DesiredEye(character) : standingEye)-CrouchDrop(character);
             onLadder=ladder;
             Place(character,body);

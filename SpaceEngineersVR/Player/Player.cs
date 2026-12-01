@@ -285,6 +285,8 @@ namespace SpaceEngineersVR.Player
 
             PlayerToAbsolute = new MatrixAndInvert(floor);
 
+            RemoteView.RecenterImmersive();
+
             using (SyncPlayerToAbsoluteLock.AcquireExclusiveUsing())
             {
                 SyncPlayerToAbsolute = PlayerToAbsolute;

@@ -23,6 +23,12 @@ namespace SpaceEngineersVR.Player
         public static void Render(RemoteView.View view)
         {
             if(view==null) { image.Dispose(); source=0; FeedCamera.Reset(); FeedShadows.Camera.Release(); return; }
+            if(view.Immersive)
+            {
+                if(source!=0 || image.View!=null) { image.Dispose(); source=0; wait=0; FeedShadows.Camera.Release(); }
+                FeedCamera.Reset();
+                return;
+            }
             // A new camera renders immediately.
             if(source==view.Source && --wait>0) return;
             wait=Common.Config?.RemoteFeedInterval ?? 2;
@@ -98,6 +104,7 @@ namespace SpaceEngineersVR.Player
         public static void Draw(Texture2D target,RemoteView.View remote,MatrixD view,MatrixD projection,MatrixD head)
         {
             if(remote==null || image.View==null || source!=remote.Source) return;
+            if(remote.Immersive) return;
             // On the face, the window keeps only its frame so its buttons stay where they were.
             if(remote.Face)
             {

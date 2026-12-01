@@ -210,7 +210,7 @@ namespace SpaceEngineersVR.Player
             }
             bool changed=!ReferenceEquals(owner,seat) || origin!=Player.PlayerToAbsolute.matrix;
             owner=seat; origin=Player.PlayerToAbsolute.matrix;
-            bool available=eligible && !FlightSettings.IsOpen && !ThirdPersonView.Active && !changed && InputRouter.CockpitInteraction && !Main.MenuOpen &&
+            bool available=eligible && !FlightSettings.IsOpen && !ThirdPersonView.Active && !RemoteView.Immersive && !changed && InputRouter.CockpitInteraction && !Main.MenuOpen &&
                 Player.Headset.pose.isTracked && Player.HandL.pose.isTracked && Player.HandR.pose.isTracked;
             var targets=new List<Target>(CockpitButtons.Targets);
             var panel=available && !WeaponHandling.ConsumesSupportGrip ? SeatPanel.View() : null;

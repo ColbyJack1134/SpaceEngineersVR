@@ -1,4 +1,4 @@
-param([string]$PrototypeRoot = (Join-Path $env:LOCALAPPDATA 'SEVRPrototype'),[switch]$CockpitsOnly,[string]$Cockpit,[switch]$InterfaceOnly,[switch]$CameraHudOnly,[switch]$NativeSignals,[switch]$NativeLead,[switch]$NativeBlockInfo,[switch]$MenusOnly,[switch]$SetupOnly,[switch]$ActionsOnly,[switch]$PerformanceOnly,[switch]$DlssProbe,[int]$DlssSize = 0)
+param([string]$PrototypeRoot = (Join-Path $env:LOCALAPPDATA 'SEVRPrototype'),[switch]$CockpitsOnly,[string]$Cockpit,[switch]$InterfaceOnly,[switch]$CameraHudOnly,[switch]$NativeSignals,[switch]$NativeLead,[switch]$NativeBlockInfo,[switch]$MenusOnly,[switch]$GuideOnly,[switch]$SetupOnly,[switch]$ActionsOnly,[switch]$PerformanceOnly,[switch]$DlssProbe,[int]$DlssSize = 0)
 $ErrorActionPreference = 'Stop'
 if (Get-Process Legacy,Interim,SpaceEngineers -ErrorAction SilentlyContinue) {
     throw 'A game is already running. Physical renderer test did not launch or stop anything.'
@@ -22,7 +22,7 @@ try {
     $env:SEVR_NATIVE_SIGNALS = if ($NativeSignals -or $NativeLead -or $NativeBlockInfo) { '1' } else { $null }
     $env:SEVR_NATIVE_LEAD = if ($NativeLead) { '1' } else { $null }
     $env:SEVR_NATIVE_BLOCK_INFO = if ($NativeBlockInfo) { '1' } else { $null }
-    $env:SEVR_PHYSICAL_MENUS_ONLY = if ($ActionsOnly) { 'actions' } elseif ($PerformanceOnly) { 'performance' } elseif ($SetupOnly -or $DlssProbe) { 'setup' } elseif ($MenusOnly) { '1' } else { $null }
+    $env:SEVR_PHYSICAL_MENUS_ONLY = if ($GuideOnly) { 'guide' } elseif ($ActionsOnly) { 'actions' } elseif ($PerformanceOnly) { 'performance' } elseif ($SetupOnly -or $DlssProbe) { 'setup' } elseif ($MenusOnly) { '1' } else { $null }
     $env:SEVR_DLSS_PROBE = if ($DlssProbe) { '1' } else { $null }
     $env:SEVR_DLSS_PROBE_SIZE = if ($DlssProbe -and $DlssSize -gt 0) { "$DlssSize" } else { $null }
     $process = & (Join-Path $PSScriptRoot 'Launch.ps1') -PhysicalRenderTest -PassThru -PrototypeRoot $PrototypeRoot

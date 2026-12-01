@@ -139,7 +139,7 @@ namespace SpaceEngineersVR.Player
             if(leftGrip.Pressed && InputRouter.Gameplay && !CockpitControls.Held(Player.HandL) &&
                 !CockpitTouch.Owns(Player.HandL) && NearTemple(Player.HandL.GripTracking,Player.Headset.pose.deviceToAbsolute.matrix,true))
             {
-                ViewGestureHeld=true; if(SpectatorView.Active) SpectatorView.Exit(); else ThirdPersonView.Toggle(); Player.HandL.Vibrate(0,.035f,120,.25f);
+                ViewGestureHeld=true; if(SpectatorView.Active) SpectatorView.Exit(); else RemoteView.CycleView(); Player.HandL.Vibrate(0,.035f,120,.25f);
             }
             if(ViewGestureHeld) { c.LeftGripPressure.BlockUntilRelease(); c.BlockGripRoles(Player.HandL); }
             leftTrigger.Update(active && Player.HandL.pose.isTracked && c.LeftTriggerPressure.Active,leftPressure>.55f);

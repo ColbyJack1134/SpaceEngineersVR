@@ -64,14 +64,14 @@ namespace SpaceEngineersVR.Player
                 !SpatialUi.Owns(hand) && !TouchScreenBridge.OwnsInput && !HandInteraction.Consumes(hand) &&
                 !FloatingWindows.OwnsInput && !HelmetHud.Consumes(hand);
             bool wasPainting=Painting;
-            Painting=PaintChord(Mode,grip,c.Interact.IsPressed,ThirdPersonView.Manipulating || Main.MenuOpen);
+            Painting=PaintChord(Mode,grip,c.Interact.IsPressed,RemoteView.Immersive || ThirdPersonView.Manipulating || Main.MenuOpen);
             if(Painting)
             {
                 if(!wasPainting) NativeActions.Reset();
                 c.Fire.BlockUntilRelease();
                 NativeActions.Pulse(VoxelTools.Current?.PaintControl ?? MyControlsSpace.CUBE_COLOR_CHANGE);
             }
-            bool tools=OwnsTools && !Main.MenuOpen && !SymmetrySetupControls.Active;
+            bool tools=OwnsTools && !RemoteView.Immersive && !Main.MenuOpen && !SymmetrySetupControls.Active;
             Vector2 left=InputRouter.Flying ? c.ThrustLRFB.Position:c.WalkLongitudinal.Position;
             Vector2 right=InputRouter.Flying ? c.ThrustRotate.Position:c.WalkRotate.Position;
             // Grip chords (roll, remove, paint, size, view grab) are not taps.
@@ -162,7 +162,7 @@ namespace SpaceEngineersVR.Player
             object owner = MySession.Static?.ControlledEntity;
             if (!ReferenceEquals(owner, poseOwner)) { lastPose = null; heldPose = null; poseOwner = owner; }
             bool active = ClipboardActive || BuilderActive;
-            if (!Main.VrActive || !active) { lastPose = null; heldPose = null; pose = MatrixD.Identity; return false; }
+            if (!Main.VrActive || RemoteView.Immersive || !active) { lastPose = null; heldPose = null; pose = MatrixD.Identity; return false; }
             MatrixD frame = PoseFrame(owner);
             pose = MatrixD.Identity;
             bool live = (OwnsTools || InputRouter.Mode==InputMode.Radial) && !Main.MenuOpen && HandInteraction.TryVisiblePointerPose(Handedness.ActionHand, out pose);
@@ -190,7 +190,7 @@ namespace SpaceEngineersVR.Player
         public static bool TryBuilderPose(out MatrixD pose)
         {
             pose=MatrixD.Identity;
-            if(CockpitBuilding.Active && !ThirdPersonView.Active) return false;
+            if(RemoteView.Immersive || CockpitBuilding.Active && !ThirdPersonView.Active) return false;
             if(!TryPose(out pose)) return false;
             if(Observer) pose=VrMath.Rigid(pose);
             return true;

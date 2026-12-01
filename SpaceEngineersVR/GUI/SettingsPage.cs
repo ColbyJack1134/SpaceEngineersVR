@@ -70,10 +70,10 @@ namespace SpaceEngineersVR.GUI
                     Slider(-.03f,"LCD camera resolution",c.LcdCameraScale,.25f,v=>c.LcdCameraScale=v,150,Config.PluginConfig.DefaultLcdCameraScale);
                     Steps(.07f,"LCD camera refresh",Config.PluginConfig.LcdCameraIntervals,c.LcdCameraInterval,v=>c.LcdCameraInterval=v);
                     Value(.17f,"LCD camera range",c.LcdCameraRange,10,200,Config.PluginConfig.DefaultLcdCameraRange,"{0} m",v=>c.LcdCameraRange=v);
-                    Label(.28f,"Camera zoom: right thumbstick while holding right cockpit stick.",.55f);
+                    Toggle(.27f,"Immersive turret firing effects",c.ImmersiveTurretEffects,v=>c.ImmersiveTurretEffects=v);
                     Reset(()=> { c.TurretAimSensitivity=c.CameraZoomSensitivity=2; c.RemoteFeedInterval=Config.PluginConfig.DefaultRemoteFeedInterval;
                         c.LcdCameraScale=Config.PluginConfig.DefaultLcdCameraScale; c.LcdCameraInterval=Config.PluginConfig.DefaultLcdCameraInterval;
-                        c.LcdCameraRange=Config.PluginConfig.DefaultLcdCameraRange; });
+                        c.LcdCameraRange=Config.PluginConfig.DefaultLcdCameraRange; c.ImmersiveTurretEffects=false; });
                     break;
                 case "Third person":
                     Slider(-.24f,"Pan sensitivity",c.ThirdPersonPanSensitivity,.25f,v=>c.ThirdPersonPanSensitivity=v);

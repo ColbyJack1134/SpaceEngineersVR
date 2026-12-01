@@ -52,7 +52,7 @@ namespace SpaceEngineersVR.Player
         public static bool KeyboardMouse { get; private set; }
         private static bool IsGameplay(InputMode mode) => mode == InputMode.Walking || mode == InputMode.Building ||
             mode == InputMode.Jetpack || mode == InputMode.Piloting || mode == InputMode.Turret || mode == InputMode.Clipboard || mode == InputMode.Spectator;
-        internal static bool TrackedItems => !ThirdPersonView.Character && !SpectatorView.Active && AllowsTrackedItems(Mode,Main.MenuOpen);
+        internal static bool TrackedItems => !RemoteView.Immersive && !ThirdPersonView.Character && !SpectatorView.Active && AllowsTrackedItems(Mode,Main.MenuOpen);
         internal static bool AllowsTrackedItems(InputMode mode,bool menuOpen) => !menuOpen &&
             (mode==InputMode.Walking || mode==InputMode.Building || mode==InputMode.Jetpack ||
              mode==InputMode.Clipboard || mode==InputMode.Radial);

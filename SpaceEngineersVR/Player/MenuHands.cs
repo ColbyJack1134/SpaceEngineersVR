@@ -224,7 +224,7 @@ float4 PS(P p):SV_TARGET {
             context.PixelShader.SetShaderResource(0,mesh.Color); context.PixelShader.SetShaderResource(1,mesh.Extra);
             context.DrawIndexed(mesh.Count,0,0);
         }
-        public static void DrawInWorld(Texture2D texture, EVREye eye,bool menu=true)
+        public static void DrawInWorld(Texture2D texture, EVREye eye,bool menu=true,SurfaceView[] surfaces=null)
         {
             if (failed) return;
             try
@@ -240,7 +240,7 @@ float4 PS(P p):SV_TARGET {
                 {
                     Matrix view=Matrix.Invert(OpenVR.System.GetEyeToHeadTransform(eye).ToMatrix()*Player.Headset.renderPose.deviceToAbsolute.matrix);
                     float l=0,r=0,t=0,b=0; OpenVR.System.GetProjectionRaw(eye,ref l,ref r,ref t,ref b);
-                    SpatialUi.Draw(texture,view,VrMath.Projection(l,r,t,b,.03),tracking:true);
+                    SpatialUi.Draw(texture,view,VrMath.Projection(l,r,t,b,.03),surfaces,tracking:true);
                 }
             }
             catch (Exception ex) { recovery.Fail(ex, "World-menu controller rendering disabled"); }

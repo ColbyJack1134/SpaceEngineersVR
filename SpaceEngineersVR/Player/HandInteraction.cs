@@ -108,7 +108,7 @@ namespace SpaceEngineersVR.Player
         {
             ray = default(LineD);
             var character = MySession.Static?.LocalCharacter;
-            if (!(InputRouter.Gameplay || MenuKeyboard.WorldHotkeys) || character == null || character.IsDead || character.IsSitting ||
+            if (RemoteView.Immersive || !(InputRouter.Gameplay || MenuKeyboard.WorldHotkeys) || character == null || character.IsDead || character.IsSitting ||
                 MySession.Static.ControlledEntity != character) return false;
             MatrixD pose;
             if(ObserverCanUse && WeaponHandling.EmptyHand(character))
@@ -318,7 +318,7 @@ namespace SpaceEngineersVR.Player
             var c=Controls.Static;
             var character=MySession.Static?.LocalCharacter;
             var hand=Handedness.SupportHand;
-            bool allowed=!GridSelection.Owns(hand) && !disabled && (InputRouter.Mode==InputMode.Walking || InputRouter.Mode==InputMode.Building) && !InputRouter.Flying &&
+            bool allowed=!RemoteView.Immersive && !GridSelection.Owns(hand) && !disabled && (InputRouter.Mode==InputMode.Walking || InputRouter.Mode==InputMode.Building) && !InputRouter.Flying &&
                 MySession.Static?.ControlledEntity==character && character!=null && !character.IsDead && !character.IsSitting &&
                 !ThirdPersonView.Active && hand.pose.isTracked && !PlacementControls.OwnsTools && !HelmetHud.Consumes(hand) &&
                 !Owns(hand) && !CockpitTouch.Owns(hand) && !TouchScreenBridge.PointingFor(hand) && !ArthurLcdBridge.PointingFor(hand) && !FloatingWindows.PointingFor(hand) &&

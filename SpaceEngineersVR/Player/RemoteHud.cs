@@ -64,7 +64,7 @@ namespace SpaceEngineersVR.Player
             harmony.Patch(PatchGroup.Method(typeof(Sandbox.Graphics.GUI.MyGuiControlImage),"Draw"),prefix:new HarmonyMethod(typeof(RemoteHud),nameof(BeginHit)),finalizer:new HarmonyMethod(typeof(RemoteHud),nameof(End)));
             harmony.Patch(PatchGroup.Method(renderer,"RenderMainSprites",5),new HarmonyMethod(typeof(RemoteHud),nameof(Collect)));
         }
-        private static bool CameraActive => Fixture!=null || Main.VrActive && !Main.MenuOpen && RemoteView.Current!=null;
+        private static bool CameraActive => Fixture!=null || Main.VrActive && !Main.MenuOpen && !VrSubmit.HeadsetAsleep && RemoteView.Current?.Immersive==false;
         private static void BeginHit(Sandbox.Graphics.GUI.MyGuiControlImage __instance,out bool __state)
         {
             __state=CameraActive && ReferenceEquals(__instance,RemoteCombat.HitControl);
@@ -85,7 +85,7 @@ namespace SpaceEngineersVR.Player
         private static readonly Rectangle drawMark=new Rectangle(0,0,1,1);
         private static void HudFrame()
         {
-            if(!Main.VrActive || Main.MenuOpen || RemoteView.Current==null) return;
+            if(!CameraActive) return;
             // Marks a message frame that ran the full HUD draw; an empty one still clears old sprites.
             MyRenderProxy.SpriteScissorPush(drawMark,queue);
             MyRenderProxy.SpriteScissorPop(queue);
@@ -95,7 +95,7 @@ namespace SpaceEngineersVR.Player
         private static bool FullDraw(System.Collections.IEnumerable list) => list.Cast<object>().Any(m=>m is MyRenderMessageSpriteScissorPush push && push.ScreenRectangle==drawMark);
         private static void Begin(out bool __state)
         {
-            __state=Fixture!=null || Main.VrActive && !Main.MenuOpen && RemoteView.Current!=null;
+            __state=CameraActive;
             if(__state) capturing++;
         }
         private static void End(bool __state) { if(__state) capturing--; }
@@ -118,12 +118,12 @@ namespace SpaceEngineersVR.Player
             if(frame==collectedFrame) return;
             // Screenshots may draw sprites again after the same message frame was consumed.
             collectedFrame=frame;
-            if(remote==null || source!=remote.Source) Release();
+            if(remote==null || remote.Immersive || source!=remote.Source) Release();
             object messages=AcquireSprites(queue);
             if(messages==null) return;
             try
             {
-                if(remote==null) return;
+                if(remote==null || remote.Immersive) return;
                 var list=CockpitRender.Member(messages,"Messages");
                 if(Fixture==null && !FullDraw((System.Collections.IEnumerable)list)) return;
                 SpriteCount=Convert.ToInt32(CockpitRender.Member(list,"Count"));

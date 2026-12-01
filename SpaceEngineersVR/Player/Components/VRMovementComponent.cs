@@ -5,6 +5,7 @@ using Sandbox.Game.Entities;
 using Sandbox.Game.Entities.Character;
 using Sandbox.Game.Entities.Character.Components;
 using Sandbox.Game.World;
+using SpaceEngineers.Game.Entities.Blocks;
 using System.Runtime.CompilerServices;
 using VRage.Game.ModAPI;
 using VRageMath;
@@ -64,7 +65,7 @@ namespace SpaceEngineersVR.Player.Components
             {
                 StopInput();
                 // The body keeps following the headset while menus and radial wheels own input.
-                if(Main.VrActive && (Main.MenuOpen || InputRouter.Mode==InputMode.Radial) && Main.WorldAvailable && !MySandboxGame.IsPaused && !SpectatorView.Active) BodyLocomotion.Update(Character);
+                if(Main.VrActive && (Main.MenuOpen || InputRouter.Mode==InputMode.Radial) && Main.WorldAvailable && !MySandboxGame.IsPaused && !SpectatorView.Active && !RemoteView.Immersive) BodyLocomotion.Update(Character);
                 return;
             }
             try
@@ -73,11 +74,18 @@ namespace SpaceEngineersVR.Player.Components
                 if (!ReferenceEquals(inputOwner, MySession.Static.ControlledEntity)) StopInput();
                 inputOwner = MySession.Static.ControlledEntity;
                 DriveInput.Stop();
-                if(!keyboardOnly) WheelJump();
-                // A standing character watching a camera or remote feed still turns and steps with the player.
-                if(!RemoteView.Active || RemoteView.CharacterAnchor) BodyLocomotion.Update(Character);
+                if(!keyboardOnly && !RemoteView.Immersive) WheelJump();
+                // A standing character watching the flat feed still moves with the player.
+                if(!RemoteView.Immersive && (!RemoteView.Active || RemoteView.CharacterAnchor)) BodyLocomotion.Update(Character);
 
-                if(RemoteView.PanningCamera!=null) { RemoteView.ControlCamera(RotationSpeed,keyboardOnly); hadControllerMovement=true; }
+                if(RemoteView.Immersive)
+                {
+                    if(RemoteView.ImmersiveCamera && MySession.Static.ControlledEntity is MyShipController) ControlShip();
+                    else if(RemoteView.ImmersiveCamera && MySession.Static.ControlledEntity is MyTurretControlBlock) RemoteView.ControlTurret(RotationSpeed);
+                    else RemoteView.ControlImmersive();
+                    hadControllerMovement=true;
+                }
+                else if(RemoteView.PanningCamera!=null) { RemoteView.ControlCamera(RotationSpeed,keyboardOnly); hadControllerMovement=true; }
                 else if(keyboardOnly) ApplyMoveAndRotation(Vector3.Zero,Vector2.Zero,0);
                 else if(RemoteView.Turret)
                 {
@@ -101,8 +109,10 @@ namespace SpaceEngineersVR.Player.Components
                 {
                     ControlWalk();
                 }
-                if(keyboardOnly || ThirdPersonView.Manipulating) StopTools(inputOwner);
+                bool immersiveWeapon=RemoteView.Immersive && (RemoteView.Turret || MySession.Static.ControlledEntity is MyShipController);
+                if(keyboardOnly || RemoteView.Immersive && !immersiveWeapon || ThirdPersonView.Manipulating) StopTools(inputOwner);
                 else ControlCommonFunctions();
+                if(RemoteView.Immersive && !immersiveWeapon) GameActions.HandleImmersiveExit();
             }
             catch (System.Exception ex) { StopInput(); Main.FailToMenu(ex, "VR input stopped"); }
         }
@@ -250,7 +260,7 @@ namespace SpaceEngineersVR.Player.Components
             var ship=home ?? (MyShipController)MySession.Static.ControlledEntity;
 
             Vector3 move=Vector3.Zero; Vector2 rotate=Vector2.Zero; float roll=0;
-            bool controllerFlight=FlightAxes.ControllerInputAllowed(true,ThirdPersonView.Active || RemoteView.RemoteGrid && RemoteView.HomeSeat==null,Common.Config.PhysicalShipControlsOnly);
+            bool controllerFlight=FlightAxes.ControllerInputAllowed(true,ThirdPersonView.Active || RemoteView.ImmersiveCamera || RemoteView.RemoteGrid && RemoteView.HomeSeat==null,Common.Config.PhysicalShipControlsOnly);
             handMoveGrip=controllerFlight && !ThirdPersonView.Active && !CockpitControls.TranslationOwned && !CockpitControls.IsSteering && Common.Config.HandRelativeShipTranslation;
             bool wasHandTranslationHeld=handTranslationHeld;
             handTranslationHeld=handMoveGrip && controls.GripClick(Player.HandL).IsPressed && Player.HandL.pose.isTracked;
@@ -445,7 +455,7 @@ namespace SpaceEngineersVR.Player.Components
         private static FlightTuning SeatTuning => FlightSettings.For(MySession.Static?.ControlledEntity as MyCockpit ?? RemoteView.HomeSeat);
         private static bool PrimaryPressed => !HelmetHud.ProtectsFire && !FloatingWindows.OwnsInput && !InputRouter.RadialOpen && Controls.Static.Fire.IsPressed &&
             !ClearTerrain.Active && !PlacementControls.OwnsTools && !CockpitControls.Adjusting && !TouchScreenBridge.OwnsInput && !ArthurLcdBridge.Owns(Handedness.ActionHand) &&
-            FlightAxes.StickTriggerAllowed(MySession.Static?.ControlledEntity is MyShipController,Common.Config.PhysicalShipControlsOnly,
+            FlightAxes.StickTriggerAllowed(MySession.Static?.ControlledEntity is MyShipController,Common.Config.PhysicalShipControlsOnly && !RemoteView.Immersive,
                 CockpitControls.SticksAvailable,CockpitControls.AnyHeld);
         private static bool ShipChord => Controls.Static.Fire.IsPressed && Controls.Static.ActionGripClick.IsPressed && !CockpitControls.Held(Handedness.ActionHand) && active?.virtualStickHeld!=true;
         internal static bool PrimaryFire => PrimaryPressed && !TriggerArm.AnyArmed && !((MySession.Static?.ControlledEntity is MyShipController || RemoteView.Turret) && ShipChord);

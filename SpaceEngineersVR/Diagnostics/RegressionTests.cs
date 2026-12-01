@@ -12,6 +12,7 @@ namespace SpaceEngineersVR.Diagnostics
 {
     public static class RegressionTests
     {
+        public static void RunRemoteView(Action<string> log) => RemoteViewTests.Run(log);
         public static void InitializeRenderer(string game)
         {
             if(VRage.MyVRage.Platform!=null) return;

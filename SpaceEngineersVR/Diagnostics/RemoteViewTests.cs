@@ -92,6 +92,7 @@ namespace SpaceEngineersVR.Diagnostics
                 }
             }
             using(var wheel=new OverlayCanvas("Feed actions wheel",1024,1024,1,false,device))
+            {
                 foreach(bool camera in new[] {false,true})
                 {
                     var feed=GameActions.RemoteWheelActions(!camera,true,camera);
@@ -100,6 +101,19 @@ namespace SpaceEngineersVR.Diagnostics
                         new ToolbarWheel.Group(camera ? "Camera":"Turret",feed)},new[] {0,1},output,camera ? "wheel-camera-":"wheel-turret-",
                         action=>action!=GameActions.CockpitBuild);
                 }
+                var immersive=AccessTools.Field(typeof(RemoteView),"immersive");
+                var previous=(bool)immersive.GetValue(null);
+                try
+                {
+                    immersive.SetValue(null,true);
+                    var feed=GameActions.RemoteWheelActions(false,true,false);
+                    feed[0]=new ActionChoice("Exit turret",GameActions.ExitFeed.Run,icon:GameActions.ExitFeed.Icon);
+                    VoxelToolRenders.Wheel(wheel,new[] {new ToolbarWheel.Group("Quick actions",GameActions.FeedQuickActions(true,false)),
+                        new ToolbarWheel.Group("Turret",feed)},new[] {1},output,"wheel-turret-immersive-",
+                        action=>action!=GameActions.CockpitBuild);
+                }
+                finally { immersive.SetValue(null,previous); }
+            }
             RemoteFeed.Reset();
         }
         private static void LcdFrustum(Action<string> log)
@@ -117,6 +131,113 @@ namespace SpaceEngineersVR.Diagnostics
         public static void Run(Action<string> log)
         {
             Ammo(log);
+            var mode=RemoteView.ViewMode.First;
+            foreach(var expected in new[] {RemoteView.ViewMode.Third,RemoteView.ViewMode.Immersive,RemoteView.ViewMode.First})
+            {
+                mode=RemoteView.NextView(mode,true);
+                Require(mode==expected,"Seated camera view cycle changed order");
+            }
+            Require(RemoteView.NextView(RemoteView.ViewMode.First,false)==RemoteView.ViewMode.Immersive &&
+                RemoteView.NextView(RemoteView.ViewMode.Immersive,false)==RemoteView.ViewMode.First,
+                "Camera view with third person disabled did not skip that view");
+            log("PASS camera view cycle: first/third/immersive when third person is available, feed/immersive otherwise");
+            var anchor=MatrixD.CreateWorld(new Vector3D(1234567,24,-7654321),Vector3D.Forward,Vector3D.Up);
+            var entry=Matrix.CreateRotationY(.4f);
+            var immersiveFrame=new CameraRig.Frame(anchor,Matrix.Invert(entry),rotationOnly:true);
+            var turned=Matrix.CreateRotationY(.8f)*Matrix.CreateTranslation(.3f,.2f,-.1f);
+            var tracked=VrMath.RenderHead(turned,immersiveFrame);
+            var centre=MatrixD.Invert(VrMath.EyeView(MatrixD.Invert(anchor),tracked,immersiveFrame.OriginInverse,Matrix.Identity));
+            Near(centre,MatrixD.CreateRotationY(.4)*anchor,"Immersive camera head rotation or fixed eye position changed");
+            var left=MatrixD.Invert(VrMath.EyeView(MatrixD.Invert(anchor),tracked,immersiveFrame.OriginInverse,Matrix.CreateTranslation(-.032f,0,0)));
+            var right=MatrixD.Invert(VrMath.EyeView(MatrixD.Invert(anchor),tracked,immersiveFrame.OriginInverse,Matrix.CreateTranslation(.032f,0,0)));
+            Require(Math.Abs(Vector3D.Distance(left.Translation,right.Translation)-.064)<.00001,
+                "Immersive camera lost stereo eye separation");
+            Require(RemoteView.CameraLensDepth("LargeCameraBlock",@"Models\Cubes\Large\Camera.mwm")==1.09 &&
+                RemoteView.CameraLensDepth("SmallCameraBlock","Models/Cubes/Small/Camera.mwm")==.11 &&
+                !RemoteView.CameraLensDepth("LargeCameraTopMounted","Models/Cubes/Large/CameraReskin.mwm").HasValue &&
+                !RemoteView.CameraLensDepth("ModCamera","Models/Cubes/Large/Camera.mwm").HasValue,
+                "Camera lens inset applied to the wrong installed model");
+            Require(RemoteView.CameraCutoutMaterials("LargeCameraBlock",@"Models\Cubes\Large\Camera.mwm").SequenceEqual(new[] {"CameraLens","BlackMattePlastic"}) &&
+                RemoteView.CameraCutoutMaterials("SmallCameraBlock","Models/Cubes/Small/Camera.mwm").SequenceEqual(new[] {"CameraLens","PaintedMetal_VeryDark"}) &&
+                RemoteView.CameraCutoutMaterials("ModCamera","Models/Cubes/Large/Camera.mwm")==null &&
+                RemoteView.TopCameraBody("LargeCameraTopMounted","Models/Cubes/Large/CameraReskin.mwm") &&
+                RemoteView.TopCameraBody("SmallCameraTopMounted","Models/Cubes/Small/CameraReskin.mwm") &&
+                !RemoteView.TopCameraBody("ModCamera","Models/Cubes/Large/CameraReskin.mwm"),
+                "Camera backplate cutout or top camera body gate differs from installed models");
+            Require(RemoteView.StockTurretModel(@"Models\Cubes\Large\ArtilleryTurret.mwm") &&
+                RemoteView.StockTurretModel("Models/Cubes/Large/GatlingTurretReskin.mwm") &&
+                RemoteView.StockTurretModel("Models/Cubes/Small/AutocannonTurret_Base.mwm") &&
+                !RemoteView.StockTurretModel("Models/Mods/CustomTurret.mwm"),
+                "Stock turret inset gate changed");
+            var mounted=MatrixD.CreateWorld(new Vector3D(200,5,-30),Vector3D.Right,Vector3D.Up);
+            var nativeCamera=RemoteView.TurretViewRoll(mounted,90);
+            nativeCamera.Translation+=mounted.Forward*.2;
+            var lens=RemoteView.CameraLensAnchor(MatrixD.Invert(nativeCamera),mounted,1.09);
+            Require(Vector3D.Distance(lens.Translation,Vector3D.Transform(new Vector3D(0,0,1.09),mounted))<.00001 &&
+                Vector3D.Distance(lens.Right,nativeCamera.Right)<.00001 && Vector3D.Distance(lens.Up,nativeCamera.Up)<.00001,
+                "Camera lens inset changed native view rotation or block-relative placement");
+            var handFrame=new CameraRig.Frame(anchor,immersiveFrame.OriginInverse,rotationOnly:true,
+                trackingToWorld:MatrixD.CreateTranslation(-(Vector3D)turned.Translation)*(MatrixD)immersiveFrame.OriginInverse*anchor,immersive:true);
+            var renderHead=Matrix.CreateRotationY(.8f)*Matrix.CreateTranslation(.6f,.4f,-.2f);
+            var handInFront=Matrix.CreateTranslation(0,0,-.3f)*renderHead;
+            Near((MatrixD)handInFront*handFrame.RenderTrackingToWorld(renderHead)*MatrixD.Invert(centre),
+                MatrixD.CreateTranslation(0,0,-.3),
+                "Immersive camera wheel drifted from a hand held in front of the turned head");
+            log("PASS immersive camera pose: head turns, lean stays fixed and stereo eye separation remains");
+            var playerAnchor=MatrixD.CreateWorld(new Vector3D(100,5,20),Vector3D.Forward,Vector3D.Up);
+            var turretA=MatrixD.CreateWorld(new Vector3D(108,6,18),Vector3D.Forward,Vector3D.Up);
+            var turretB=MatrixD.CreateWorld(new Vector3D(109,6,18),Vector3D.Right,Vector3D.Up);
+            var aimA=RemoteView.TurretViewAnchor(MatrixD.Invert(turretA),playerAnchor);
+            var aimB=RemoteView.TurretViewAnchor(MatrixD.Invert(turretB),playerAnchor);
+            Require(Vector3D.Distance(aimA.Translation,turretA.Translation)<.00001 &&
+                Vector3D.Distance(aimB.Translation,turretB.Translation)<.00001 &&
+                Vector3D.Distance(aimA.Forward,aimB.Forward)<.00001,
+                "Immersive turret view followed barrel rotation on top of headset rotation");
+            var gatlingCamera=turretB;
+            gatlingCamera.Translation+=gatlingCamera.Forward*3.5;
+            Near(RemoteView.GatlingViewAnchor(MatrixD.Invert(gatlingCamera),3.5f),turretB,
+                "Regular Gatling immersive eye did not return from the native camera offset to the rotating head");
+            var nativeRolled=RemoteView.TurretViewRoll(gatlingCamera,90);
+            var unrolled=RemoteView.TurretViewRoll(nativeRolled,-90);
+            Near(unrolled,gatlingCamera,"Gatling view rotation was not removed from the saved anchor");
+            var reRolled=RemoteView.TurretViewRoll(unrolled,270);
+            Near(reRolled,RemoteView.TurretViewRoll(gatlingCamera,270),
+                "Gatling view rotation did not update without following the barrel");
+            Require(Vector3D.Distance(reRolled.Translation,gatlingCamera.Translation)<.00001,
+                "Turret view rotation moved the fixed eye");
+            var grid=MatrixD.CreateWorld(new Vector3D(100,0,20),Vector3D.Forward,Vector3D.Up);
+            var local=aimA*MatrixD.Invert(grid);
+            var fixedEye=local*grid;
+            Require(Vector3D.Distance(fixedEye.Translation,aimB.Translation)>.5 &&
+                Vector3D.Distance(fixedEye.Forward,aimB.Forward)<.00001,
+                "Immersive turret eye moved with barrel rotation");
+            var movedGrid=MatrixD.CreateWorld(new Vector3D(120,0,20),Vector3D.Forward,Vector3D.Up);
+            Require(Vector3D.Distance((local*movedGrid).Translation,fixedEye.Translation-new Vector3D(100,0,20)+new Vector3D(120,0,20))<.00001,
+                "Immersive turret eye did not follow the ship");
+            var block=MatrixD.CreateWorld(new Vector3D(108,3,18),Vector3D.Forward,Vector3D.Up);
+            var centeredEye=RemoteView.CenterTurretEye(turretA,block);
+            Require(Vector3D.Distance(centeredEye.Translation,new Vector3D(108,6.534,18))<.00001 &&
+                Vector3D.Distance(centeredEye.Forward,turretA.Forward)<.00001,
+                "Artillery eye did not stay on the fixed turret center axis");
+            var trackedTurret=Matrix.CreateRotationY(.8f)*Matrix.CreateTranslation(.3f,.2f,-.1f);
+            var calibratedOrigin=Matrix.Invert(Matrix.CreateRotationY(.2f)*Matrix.CreateTranslation(0,1.6f,.3f));
+            var turretRig=new CameraRig.Frame(fixedEye,calibratedOrigin.GetOrientation(),rotationOnly:true,immersive:true,zoom:4);
+            var turretHead=RemoteView.ImmersiveHead(turretRig,trackedTurret);
+            Require(Vector3D.Distance(turretHead.Translation,fixedEye.Translation)<.00001 &&
+                Vector3D.Distance(turretHead.Translation,playerAnchor.Translation)>8,
+                "Immersive turret aimed from the seat instead of its fixed eye");
+            var offset=Matrix.CreateFromYawPitchRoll(MathHelper.Pi,.3f,-.2f);
+            var offsetRig=new CameraRig.Frame((MatrixD)offset*fixedEye,calibratedOrigin.GetOrientation(),rotationOnly:true,immersive:true,zoom:4);
+            var turnedEye=RemoteView.ImmersiveHead(offsetRig,trackedTurret);
+            Require(Vector3D.Distance(turnedEye.Translation,fixedEye.Translation)<.00001 &&
+                Vector3D.Distance(turnedEye.Forward,turretHead.Forward)>.5,
+                "Immersive offset changed turret aim or moved the fixed eye incorrectly");
+            float l=-1.1f,r=.9f,top=-.8f,bottom=1.2f;
+            VrMath.ZoomFrustum(ref l,ref r,ref top,ref bottom,2);
+            Require(Math.Abs(l+.55f)<.00001 && Math.Abs(r-.45f)<.00001 &&
+                Math.Abs(top+.4f)<.00001 && Math.Abs(bottom-.6f)<.00001,
+                "Immersive zoom changed the asymmetric stereo frustum");
+            log("PASS immersive turret pose: fixed ship-relative eye, free head rotation and no barrel rotation feedback");
             LcdFrustum(log);
             var transfer=new RemoteView.CameraSwitch();
             object from=new object(),to=new object();
@@ -227,9 +348,9 @@ namespace SpaceEngineersVR.Diagnostics
                     "A remote view without a feed offered actions beyond Exit");
                 Set(Sandbox.Game.World.MySession.Static,"m_cameraController",camera);
                 currentView.SetValue(null,new RemoteView.View());
-                Require(GameActions.RemoteWheelTitle=="Camera" && GameActions.RemoteWheelActions().SequenceEqual(new[] {GameActions.ExitFeed,GameActions.FeedSignals,GameActions.ZoomIn,GameActions.ZoomOut,
+                Require(GameActions.RemoteWheelTitle=="Camera" && GameActions.RemoteWheelActions().SequenceEqual(new[] {GameActions.ExitFeed,GameActions.FeedView,GameActions.FeedSignals,GameActions.ZoomIn,GameActions.ZoomOut,
                     GameActions.PreviousCamera,GameActions.NextCamera,GameActions.ResetFeed}),"The camera page lost its feed controls or showed unrelated actions");
-                Require(GameActions.RemoteWheelActions(true,true,false).SequenceEqual(new[] {GameActions.ExitFeed,GameActions.TurretAimAction,GameActions.FeedSignals,GameActions.ZoomIn,GameActions.ZoomOut,
+                Require(GameActions.RemoteWheelActions(true,true,false).SequenceEqual(new[] {GameActions.ExitFeed,GameActions.FeedView,GameActions.TurretAimAction,GameActions.FeedSignals,GameActions.ZoomIn,GameActions.ZoomOut,
                     GameActions.ResetFeed}),"The turret page lost its feed controls or showed unrelated actions");
             }
             finally { Sandbox.Game.World.MySession.Static=previousSession; currentView.SetValue(null,previousView); wheelOwner.SetValue(null,previousOwner); }

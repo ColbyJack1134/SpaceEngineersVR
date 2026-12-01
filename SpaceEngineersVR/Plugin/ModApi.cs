@@ -47,7 +47,7 @@ namespace SpaceEngineersVR.Plugin
             ["IsActive"]=new Func<bool>(() => Main.VrActive && Main.WorldAvailable),
             ["HeadMatrix"]=new Func<MatrixD?>(Head),
             ["HandMatrix"]=new Func<bool,MatrixD?>(main => Hand(Pick(main),out var pose) ? pose:(MatrixD?)null),
-            ["FingerTip"]=new Func<bool,Vector3D?>(main => TrackedArms.TryFreeFingertip(Pick(main),out var tip) ? tip:(Vector3D?)null),
+            ["FingerTip"]=new Func<bool,Vector3D?>(main => !CameraRig.Detached && TrackedArms.TryFreeFingertip(Pick(main),out var tip) ? tip:(Vector3D?)null),
             ["InteractionRay"]=new Func<LineD?>(() => HandInteraction.TryInteractionRay(out var ray) ? ray:(LineD?)null),
             ["RegisterUse"]=new Action<Action<bool,LineD>>(callback => { if(callback!=null && !useCallbacks.Contains(callback)) useCallbacks.Add(callback); }),
             ["UnregisterUse"]=new Action<Action<bool,LineD>>(callback => useCallbacks.Remove(callback)),
@@ -57,7 +57,8 @@ namespace SpaceEngineersVR.Plugin
         {
             var headset=Player.Player.Headset.pose;
             if(!Main.VrActive || !Main.WorldAvailable || !headset.isTracked || MySector.MainCamera==null) return null;
-            var pose=SpatialUi.DeviceWorld(headset.deviceToAbsolute.matrix);
+            if(RemoteView.Immersive && RemoteView.ImmersiveRig==null) return null;
+            var pose=RemoteView.Immersive ? RemoteView.ImmersiveHead(headset.deviceToAbsolute.matrix):SpatialUi.DeviceWorld(headset.deviceToAbsolute.matrix);
             return pose.IsValid() ? pose:(MatrixD?)null;
         }
         // Mods name hands as main and other, so left-handed players need no special case.
@@ -65,7 +66,7 @@ namespace SpaceEngineersVR.Plugin
         private static bool Hand(Controller hand,out MatrixD pose)
         {
             pose=MatrixD.Identity;
-            if(!Main.VrActive || !Main.WorldAvailable || !hand.pose.isTracked || MySector.MainCamera==null) return false;
+            if(!Main.VrActive || !Main.WorldAvailable || CameraRig.Detached || !hand.pose.isTracked || MySector.MainCamera==null) return false;
             pose=SpatialUi.DeviceWorld(hand.AimTracking);
             return pose.IsValid();
         }

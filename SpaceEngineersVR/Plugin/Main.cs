@@ -240,6 +240,7 @@ namespace SpaceEngineersVR.Plugin
                 {
                     Player.InputRouter.Reset();
                     Player.HelmetHud.RestoreSignals();
+                    Player.RemoteView.Reset();
                     Player.ToolbarWheel.Close(resume:false);
                     Player.MenuKeyboard.Close();
                     Player.BodyProximity.Reset();
