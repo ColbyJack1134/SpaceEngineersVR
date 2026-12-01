@@ -25,11 +25,10 @@ namespace SpaceEngineersVR.Player
             public readonly float Zoom;
             public readonly uint[] HiddenActors;
             public readonly string[] HiddenMaterials;
-            public readonly double NearClip;
             public readonly Control.Diorama.Scene Observer;
             private readonly MatrixD? trackingToWorld;
-            public Frame(MatrixD anchor,Matrix originInverse, int epoch = 0,double unitsPerMeter=1,bool thirdPerson=false,Control.Diorama.Scene observer=null,bool rotationOnly=false,MatrixD? trackingToWorld=null,float zoom=1,bool immersive=false,uint[] hiddenActors=null,string[] hiddenMaterials=null,double nearClip=0)
-            { Anchor=anchor; OriginInverse=originInverse; Epoch=epoch; UnitsPerMeter=unitsPerMeter; ThirdPerson=thirdPerson; Observer=observer; RotationOnly=rotationOnly; this.trackingToWorld=trackingToWorld; Zoom=zoom; Immersive=immersive; HiddenActors=hiddenActors; HiddenMaterials=hiddenMaterials; NearClip=nearClip; }
+            public Frame(MatrixD anchor,Matrix originInverse, int epoch = 0,double unitsPerMeter=1,bool thirdPerson=false,Control.Diorama.Scene observer=null,bool rotationOnly=false,MatrixD? trackingToWorld=null,float zoom=1,bool immersive=false,uint[] hiddenActors=null,string[] hiddenMaterials=null)
+            { Anchor=anchor; OriginInverse=originInverse; Epoch=epoch; UnitsPerMeter=unitsPerMeter; ThirdPerson=thirdPerson; Observer=observer; RotationOnly=rotationOnly; this.trackingToWorld=trackingToWorld; Zoom=zoom; Immersive=immersive; HiddenActors=hiddenActors; HiddenMaterials=hiddenMaterials; }
             public MatrixD TrackingToWorld => trackingToWorld ?? (MatrixD)OriginInverse*MatrixD.CreateScale(UnitsPerMeter)*Anchor;
             public MatrixD RenderTrackingToWorld(Matrix trackedHead) => Immersive ?
                 MatrixD.CreateTranslation(-(Vector3D)trackedHead.Translation)*(MatrixD)OriginInverse*Anchor : TrackingToWorld;

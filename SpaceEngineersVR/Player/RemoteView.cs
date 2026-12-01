@@ -50,7 +50,6 @@ namespace SpaceEngineersVR.Player
         private static readonly MenuWindow window=new MenuWindow { BarOffset=.035f,TopMargin=.08f };
         private static readonly WindowInteraction interaction=new WindowInteraction(window);
         private static readonly Action<MyLargeTurretBase,float> turretZoom=AccessTools.MethodDelegate<Action<MyLargeTurretBase,float>>(AccessTools.Method(typeof(MyLargeTurretBase),"ChangeZoomPrecise"));
-        private static readonly AccessTools.FieldRef<MyLargeTurretBase,MyEntity> turretYawBase=AccessTools.FieldRefAccess<MyLargeTurretBase,MyEntity>("m_base1");
         private static readonly AccessTools.FieldRef<MyLargeTurretBase,MyEntity> turretHead=AccessTools.FieldRefAccess<MyLargeTurretBase,MyEntity>("m_base2");
         private static object owner,source;
         private static MyCockpit seat;
@@ -66,7 +65,7 @@ namespace SpaceEngineersVR.Player
         private static bool immersive;
         private static Matrix immersiveOriginInverse=Matrix.Identity;
         private static MatrixD? turretViewInGrid;
-        private static bool turretInset;
+        private static bool turretRaised;
         private static MyCameraBlock convertedCamera;
         private static uint[] convertedCameraActors;
         private static float immersiveYaw,immersivePitch,immersiveRoll,immersiveZoom=1;
@@ -163,7 +162,7 @@ namespace SpaceEngineersVR.Player
             if(seat!=null && !seat.Closed) seat.Pilot?.EnableHead(ThirdPersonView.Active);
             if(placementDirty) Save();
             SaveOpacity();
-            owner=source=null; seat=null; Current=null; aimMode=0; cameraPanning=false; SeatedRig=null; Volatile.Write(ref immersiveRig,null); immersive=false; turretViewInGrid=null; turretInset=false; ResetImmersiveOffset(); OwnsInput=false;
+            owner=source=null; seat=null; Current=null; aimMode=0; cameraPanning=false; SeatedRig=null; Volatile.Write(ref immersiveRig,null); immersive=false; turretViewInGrid=null; turretRaised=false; ResetImmersiveOffset(); OwnsInput=false;
             faceOpacity=MenuWindowSetting.DefaultFaceOpacity;
             interaction.Reset(true); recenter=false; rayStart=rayEnd=null; lastHover=0; epoch++;
         }
@@ -207,7 +206,7 @@ namespace SpaceEngineersVR.Player
             else if(next==ViewMode.Third) { ThirdPersonView.Toggle(); return; }
             immersive=next==ViewMode.Immersive;
             turretViewInGrid=null;
-            turretInset=false;
+            turretRaised=false;
             ResetImmersiveOffset();
             if(immersive)
             {
@@ -230,12 +229,6 @@ namespace SpaceEngineersVR.Player
         {
             var anchor=playerAnchor.GetOrientation();
             anchor.Translation=MatrixD.Invert(cameraView).Translation;
-            return anchor;
-        }
-        internal static MatrixD GatlingViewAnchor(MatrixD cameraView,float forwardOffset)
-        {
-            var anchor=MatrixD.Invert(cameraView);
-            anchor.Translation-=anchor.Forward*forwardOffset;
             return anchor;
         }
         internal static double? CameraLensDepth(string subtype,string model)
@@ -261,30 +254,36 @@ namespace SpaceEngineersVR.Player
             MyViewRotation.ApplyRoll(degrees,ref anchor);
             return anchor;
         }
-        private static readonly HashSet<string> stockTurretModels=new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            "Models/Cubes/Large/GatlingTurret.mwm","Models/Cubes/Small/GatlingTurret.mwm",
-            "Models/Cubes/Large/GatlingTurretReskin.mwm","Models/Cubes/Small/GatlingTurretReskin.mwm",
-            "Models/Cubes/Large/MissileTurret.mwm","Models/Cubes/Small/MissileTurret.mwm",
-            "Models/Cubes/Large/RocketTurretReskin.mwm","Models/Cubes/Small/RocketTurretReskin.mwm",
-            "Models/Cubes/Large/InteriorTurret.mwm","Models/Cubes/Large/HeavyCalibreTurret.mwm",
-            "Models/Cubes/Large/MediumCalibreTurret.mwm","Models/Cubes/Small/MediumCalibreTurret_Base.mwm",
-            "Models/Cubes/Large/ArtilleryTurret.mwm","Models/Cubes/Large/AssaultTurretReskin.mwm",
-            "Models/Cubes/Small/AssaultTurretReskin.mwm","Models/Cubes/Small/AutocannonTurret_Base.mwm",
-            "Models/Cubes/Small/AutocannonTurretReskin_Base.mwm"
+        // Heights clear the installed stock meshes at neutral aim without hiding turret actors.
+        private static readonly Dictionary<string,double> turretEyeHeights=new Dictionary<string,double>(StringComparer.OrdinalIgnoreCase) {
+            ["Models/Cubes/Large/ArtilleryTurret.mwm"]=.7,
+            ["Models/Cubes/Large/AssaultTurretReskin.mwm"]=1.3,
+            ["Models/Cubes/Large/GatlingTurret.mwm"]=.75,
+            ["Models/Cubes/Large/GatlingTurretReskin.mwm"]=1.5,
+            ["Models/Cubes/Large/HeavyCalibreTurret.mwm"]=.85,
+            ["Models/Cubes/Large/InteriorTurret.mwm"]=.4,
+            ["Models/Cubes/Large/MediumCalibreTurret.mwm"]=1.3,
+            ["Models/Cubes/Large/MissileTurret.mwm"]=1.3,
+            ["Models/Cubes/Large/RocketTurretReskin.mwm"]=.85,
+            ["Models/Cubes/Small/AssaultTurretReskin.mwm"]=.5,
+            ["Models/Cubes/Small/AutocannonTurret_Base.mwm"]=.45,
+            ["Models/Cubes/Small/AutocannonTurretReskin_Base.mwm"]=.45,
+            ["Models/Cubes/Small/GatlingTurret.mwm"]=.4,
+            ["Models/Cubes/Small/GatlingTurretReskin.mwm"]=.45,
+            ["Models/Cubes/Small/MediumCalibreTurret_Base.mwm"]=.6,
+            ["Models/Cubes/Small/MissileTurret.mwm"]=.5,
+            ["Models/Cubes/Small/RocketTurretReskin.mwm"]=.8
         };
         private static readonly string[] largeCameraCutout={"CameraLens","BlackMattePlastic"};
         private static readonly string[] smallCameraCutout={"CameraLens","PaintedMetal_VeryDark"};
-        internal static bool StockTurretModel(string model) => model!=null && stockTurretModels.Contains(model.Replace('\\','/'));
-        private static bool Type2Gatling(MyLargeTurretBase turret) =>
-            string.Equals(turret.BlockDefinition.Model?.Replace('\\','/'),"Models/Cubes/Large/GatlingTurretReskin.mwm",StringComparison.OrdinalIgnoreCase);
-        private static bool CenteredArtillery(MyLargeTurretBase turret)
+        internal static double TurretEyeHeight(string model,double gridSize) =>
+            model!=null && turretEyeHeights.TryGetValue(model.Replace('\\','/'),out double height) ? height :
+            gridSize>1 ? 1.5 : .8;
+        internal static MatrixD AboveTurret(MatrixD head,MatrixD block,double height)
         {
-            string model=turret.BlockDefinition.Model?.Replace('\\','/');
-            return string.Equals(model,"Models/Cubes/Large/ArtilleryTurret.mwm",StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(model,"Models/Cubes/Large/HeavyCalibreTurret.mwm",StringComparison.OrdinalIgnoreCase);
+            head.Translation+=block.Up*height;
+            return head;
         }
-        private static bool Type2Assault(MyLargeTurretBase turret) =>
-            string.Equals(turret.BlockDefinition.Model?.Replace('\\','/'),"Models/Cubes/Large/AssaultTurretReskin.mwm",StringComparison.OrdinalIgnoreCase);
         private static void RestoreCameraHousing()
         {
             if(convertedCameraActors==null) return;
@@ -293,32 +292,9 @@ namespace SpaceEngineersVR.Player
             convertedCamera=null;
             convertedCameraActors=null;
         }
-        internal static MatrixD CenterTurretEye(MatrixD head,MatrixD block)
-        {
-            // The installed artillery barrel model places its camera 0.534 m above the head origin.
-            head.Translation=block.Translation+block.Up*(Vector3D.Dot(head.Translation-block.Translation,block.Up)+.534);
-            return head;
-        }
-        private static bool RegularGatling(MyLargeTurretBase turret) =>
-            turret is MyLargeGatlingTurret && string.IsNullOrEmpty(turret.BlockDefinition.Id.SubtypeName) &&
-            turret.BlockDefinition.ForwardCameraOffset>0;
         internal static bool SuppressTurretShotEffects(MyGunBase gun) =>
-            !Common.Config.ImmersiveTurretEffects && immersive && turretInset && gun?.User is MyLargeTurretBase turret &&
+            !Common.Config.ImmersiveTurretEffects && immersive && turretRaised && gun?.User is MyLargeTurretBase turret &&
             ReferenceEquals(source,turret) && ReferenceEquals(turret.GunBase,gun);
-        private static uint[] TurretOcclusionActors(MyLargeTurretBase turret)
-        {
-            var actors=new List<uint>();
-            string model=turret.BlockDefinition.Model?.Replace('\\','/');
-            bool clearYawBase=string.Equals(model,"Models/Cubes/Large/GatlingTurret.mwm",StringComparison.OrdinalIgnoreCase);
-            var part=clearYawBase ? turretHead(turret):turretYawBase(turret);
-            if(part!=null) Collect(part,actors,clearYawBase);
-            if(Type2Gatling(turret) || Type2Assault(turret))
-            {
-                var head=turretHead(turret);
-                if(head!=null) Collect(head,actors);
-            }
-            return actors.ToArray();
-        }
         private static uint[] CameraActors(MyCameraBlock camera)
         {
             var actors=new List<uint>();
@@ -387,7 +363,7 @@ namespace SpaceEngineersVR.Player
                 camera?.RequestSetView();
             }
             var feed=Feed(session.ControlledEntity,session.CameraController);
-            if(!ReferenceEquals(source,feed)) { RestoreCameraHousing(); ReleaseInput(); source=feed; cameraPanning=false; immersive=false; turretViewInGrid=null; turretInset=false; ResetImmersiveOffset(); Volatile.Write(ref immersiveRig,null); immersiveEpoch++; }
+            if(!ReferenceEquals(source,feed)) { RestoreCameraHousing(); ReleaseInput(); source=feed; cameraPanning=false; immersive=false; turretViewInGrid=null; turretRaised=false; ResetImmersiveOffset(); Volatile.Write(ref immersiveRig,null); immersiveEpoch++; }
             if(PannableCamera==null) cameraPanning=false;
             var saved=Feed();
             aimMode=Clamp(saved?.AimMode ?? 0,2);
@@ -398,7 +374,7 @@ namespace SpaceEngineersVR.Player
         {
             RestoreCameraHousing();
             ReleaseInput();
-            immersive=false; turretViewInGrid=null; turretInset=false;
+            immersive=false; turretViewInGrid=null; turretRaised=false;
             ResetImmersiveOffset(); Volatile.Write(ref immersiveRig,null); immersiveEpoch++;
         }
         private static bool AvailableCamera(MyCameraBlock camera) => Usable(camera) && MyGridCameraSystem.CameraIsInRangeAndPlayerHasAccessLocal(camera);
@@ -415,22 +391,19 @@ namespace SpaceEngineersVR.Player
                     MatrixD anchor;
                     uint[] cameraActors=null;
                     string[] hiddenMaterials=null;
-                    double nearClip=0;
                     if(source is MyLargeTurretBase large)
                     {
                         var grid=large.CubeGrid.WorldMatrix;
                         if(!turretViewInGrid.HasValue)
                         {
                             var headPart=turretHead(large);
-                            turretInset=headPart!=null && StockTurretModel(large.BlockDefinition.Model) && TurretOcclusionActors(large).Length>0;
-                            var entry=turretInset ? RegularGatling(large) ?
-                                TurretViewRoll(GatlingViewAnchor(view,large.BlockDefinition.ForwardCameraOffset),-large.ViewRotation) : headPart.WorldMatrix :
+                            turretRaised=headPart!=null;
+                            var entry=turretRaised ? AboveTurret(headPart.WorldMatrix,large.WorldMatrix,
+                                TurretEyeHeight(large.BlockDefinition.Model,large.CubeGrid.GridSize)) :
                                 TurretViewAnchor(view,PhysicalAnchor);
-                            if(turretInset && CenteredArtillery(large)) entry=CenterTurretEye(entry,large.WorldMatrix);
                             turretViewInGrid=entry*MatrixD.Invert(grid);
                         }
                         anchor=TurretViewRoll(turretViewInGrid.Value*grid,large.ViewRotation);
-                        if(turretInset && !RegularGatling(large)) nearClip=.4*large.CubeGrid.GridSize;
                     }
                     else if(source is MyCameraBlock block)
                     {
@@ -454,13 +427,12 @@ namespace SpaceEngineersVR.Player
                     }
                     else anchor=MatrixD.Invert(view);
                     bool turretSource=source is MyLargeTurretBase;
-                    var origin=turretSource && !turretInset ?
+                    var origin=turretSource && !turretRaised ?
                         Player.PlayerToAbsolute.inverted.GetOrientation() : immersiveOriginInverse;
                     if(turretSource) anchor=(MatrixD)ImmersiveOffset*anchor;
                     var head=Player.Headset.pose.deviceToAbsolute.matrix;
                     var trackingToWorld=MatrixD.CreateTranslation(-(Vector3D)head.Translation)*(MatrixD)origin*anchor;
-                    var hidden=turretInset && source is MyLargeTurretBase activeTurret ? TurretOcclusionActors(activeTurret):cameraActors;
-                    nextRig=new CameraRig.Frame(anchor,origin,immersiveEpoch,rotationOnly:true,trackingToWorld:trackingToWorld,zoom:immersiveZoom,immersive:true,hiddenActors:hidden,hiddenMaterials:hiddenMaterials,nearClip:nearClip);
+                    nextRig=new CameraRig.Frame(anchor,origin,immersiveEpoch,rotationOnly:true,trackingToWorld:trackingToWorld,zoom:immersiveZoom,immersive:true,hiddenActors:cameraActors,hiddenMaterials:hiddenMaterials);
                 }
                 else { immersive=false; RestoreCameraHousing(); }
             }

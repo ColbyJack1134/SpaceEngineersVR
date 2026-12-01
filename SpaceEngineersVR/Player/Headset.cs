@@ -132,7 +132,7 @@ namespace SpaceEngineersVR.Player
         }
 
         private static double SceneNear(CameraRig.Frame rig,double gameNear) =>
-            rig?.ThirdPerson==true ? .005*rig.UnitsPerMeter : Math.Max(Math.Max(.03,rig?.NearClip ?? 0),gameNear);
+            rig?.ThirdPerson==true ? .005*rig.UnitsPerMeter : Math.Max(.03,gameNear);
 
         private void RenderEye(EVREye eye, BorrowedRtvTexture target, EnvironmentMatrices env,
             MatrixD gameView, SceneCamera sceneCamera, Matrix originInverse,CameraRig.Frame rig,RemoteView.View remote,out object ambientOcclusion)

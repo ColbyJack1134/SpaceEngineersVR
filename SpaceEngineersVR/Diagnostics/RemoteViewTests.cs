@@ -164,11 +164,11 @@ namespace SpaceEngineersVR.Diagnostics
                 RemoteView.TopCameraBody("SmallCameraTopMounted","Models/Cubes/Small/CameraReskin.mwm") &&
                 !RemoteView.TopCameraBody("ModCamera","Models/Cubes/Large/CameraReskin.mwm"),
                 "Camera backplate cutout or top camera body gate differs from installed models");
-            Require(RemoteView.StockTurretModel(@"Models\Cubes\Large\ArtilleryTurret.mwm") &&
-                RemoteView.StockTurretModel("Models/Cubes/Large/GatlingTurretReskin.mwm") &&
-                RemoteView.StockTurretModel("Models/Cubes/Small/AutocannonTurret_Base.mwm") &&
-                !RemoteView.StockTurretModel("Models/Mods/CustomTurret.mwm"),
-                "Stock turret inset gate changed");
+            Require(RemoteView.TurretEyeHeight(@"Models\Cubes\Large\ArtilleryTurret.mwm",2.5)==.7 &&
+                RemoteView.TurretEyeHeight("Models/Cubes/Large/GatlingTurretReskin.mwm",2.5)==1.5 &&
+                RemoteView.TurretEyeHeight("Models/Cubes/Small/AutocannonTurret_Base.mwm",.5)==.45 &&
+                RemoteView.TurretEyeHeight("Models/Mods/CustomTurret.mwm",2.5)==1.5,
+                "Turret eye height selection changed");
             var mounted=MatrixD.CreateWorld(new Vector3D(200,5,-30),Vector3D.Right,Vector3D.Up);
             var nativeCamera=RemoteView.TurretViewRoll(mounted,90);
             nativeCamera.Translation+=mounted.Forward*.2;
@@ -193,10 +193,9 @@ namespace SpaceEngineersVR.Diagnostics
                 Vector3D.Distance(aimB.Translation,turretB.Translation)<.00001 &&
                 Vector3D.Distance(aimA.Forward,aimB.Forward)<.00001,
                 "Immersive turret view followed barrel rotation on top of headset rotation");
-            var gatlingCamera=turretB;
-            gatlingCamera.Translation+=gatlingCamera.Forward*3.5;
-            Near(RemoteView.GatlingViewAnchor(MatrixD.Invert(gatlingCamera),3.5f),turretB,
-                "Regular Gatling immersive eye did not return from the native camera offset to the rotating head");
+            var gatlingCamera=RemoteView.AboveTurret(turretB,MatrixD.CreateWorld(turretB.Translation,Vector3D.Forward,Vector3D.Up),1.5);
+            Require(Vector3D.Distance(gatlingCamera.Translation,turretB.Translation+Vector3D.Up*1.5)<.00001,
+                "Raised turret eye moved off the block up axis");
             var nativeRolled=RemoteView.TurretViewRoll(gatlingCamera,90);
             var unrolled=RemoteView.TurretViewRoll(nativeRolled,-90);
             Near(unrolled,gatlingCamera,"Gatling view rotation was not removed from the saved anchor");
@@ -215,10 +214,10 @@ namespace SpaceEngineersVR.Diagnostics
             Require(Vector3D.Distance((local*movedGrid).Translation,fixedEye.Translation-new Vector3D(100,0,20)+new Vector3D(120,0,20))<.00001,
                 "Immersive turret eye did not follow the ship");
             var block=MatrixD.CreateWorld(new Vector3D(108,3,18),Vector3D.Forward,Vector3D.Up);
-            var centeredEye=RemoteView.CenterTurretEye(turretA,block);
-            Require(Vector3D.Distance(centeredEye.Translation,new Vector3D(108,6.534,18))<.00001 &&
+            var centeredEye=RemoteView.AboveTurret(turretA,block,.7);
+            Require(Vector3D.Distance(centeredEye.Translation,turretA.Translation+block.Up*.7)<.00001 &&
                 Vector3D.Distance(centeredEye.Forward,turretA.Forward)<.00001,
-                "Artillery eye did not stay on the fixed turret center axis");
+                "Raised turret eye changed orientation or left the block up axis");
             var trackedTurret=Matrix.CreateRotationY(.8f)*Matrix.CreateTranslation(.3f,.2f,-.1f);
             var calibratedOrigin=Matrix.Invert(Matrix.CreateRotationY(.2f)*Matrix.CreateTranslation(0,1.6f,.3f));
             var turretRig=new CameraRig.Frame(fixedEye,calibratedOrigin.GetOrientation(),rotationOnly:true,immersive:true,zoom:4);
