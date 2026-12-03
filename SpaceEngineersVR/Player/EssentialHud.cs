@@ -31,7 +31,7 @@ namespace SpaceEngineersVR.Player
             public string Selected, Ammo, Speed, NaturalGravity, ArtificialGravity;
             public bool Helmet, Jetpack, Dampeners, AutoDampeners, Alternate, Flying;
             public Vector3 Down;
-            public bool Piloting;
+            public bool Piloting,Turret;
             public float SpeedLevel,ShipHydrogenLevel,ShipBatteryLevel,ShipLoadLevel;
             public string ShipHydrogen,ShipBattery,ShipLoad,ShipEndurance;
             public bool Broadcasting,Flashlight,Magboots,ShipPower,ShipBroadcasting,ShipPark;
@@ -52,7 +52,7 @@ namespace SpaceEngineersVR.Player
                 Speed==other.Speed && SpeedLevel==other.SpeedLevel && ShipHydrogenLevel==other.ShipHydrogenLevel &&
                 ShipBatteryLevel==other.ShipBatteryLevel && ShipLoadLevel==other.ShipLoadLevel && NaturalGravity==other.NaturalGravity && ArtificialGravity==other.ArtificialGravity && Helmet==other.Helmet && Jetpack==other.Jetpack &&
                 Dampeners==other.Dampeners && AutoDampeners==other.AutoDampeners && Alternate==other.Alternate && Flying==other.Flying && Down==other.Down &&
-                Enumerable.SequenceEqual(Values,other.Values) && Enumerable.SequenceEqual(Icons,other.Icons) && Piloting==other.Piloting &&
+                Enumerable.SequenceEqual(Values,other.Values) && Enumerable.SequenceEqual(Icons,other.Icons) && Piloting==other.Piloting && Turret==other.Turret &&
                 ShipHydrogen==other.ShipHydrogen && ShipBattery==other.ShipBattery && ShipLoad==other.ShipLoad && ShipEndurance==other.ShipEndurance &&
                 Broadcasting==other.Broadcasting && Flashlight==other.Flashlight && Magboots==other.Magboots &&
                 ShipPower==other.ShipPower && ShipBroadcasting==other.ShipBroadcasting && ShipPark==other.ShipPark && ShipMass==other.ShipMass &&
@@ -68,7 +68,7 @@ namespace SpaceEngineersVR.Player
         private static volatile View snapshot;
         public static View Current => snapshot;
         private static DateTime nextShipSample;
-        private static MyShipController shipOwner;
+        private static MyCubeGrid shipGrid;
         private static string battery="--",hydrogen="--";
         private static float batteryLevel,hydrogenLevel;
         private static View drawn;
@@ -127,14 +127,16 @@ namespace SpaceEngineersVR.Player
             var weapon = character.CurrentWeapon;
             bool piloting = controlled is MyShipController;
             var ship=controlled as MyShipController;
-            if(ship!=null && (ship!=shipOwner || DateTime.UtcNow>=nextShipSample))
+            var turret=controlled as MyLargeTurretBase;
+            var grid=ship?.CubeGrid ?? turret?.CubeGrid;
+            if(grid!=null && (grid!=shipGrid || DateTime.UtcNow>=nextShipSample))
             {
-                shipOwner=ship; nextShipSample=DateTime.UtcNow.AddSeconds(.5);
-                var cells=ship.CubeGrid.GetFatBlocks().OfType<Sandbox.ModAPI.Ingame.IMyBatteryBlock>().ToArray();
+                shipGrid=grid; nextShipSample=DateTime.UtcNow.AddSeconds(.5);
+                var cells=grid.GetFatBlocks().OfType<Sandbox.ModAPI.Ingame.IMyBatteryBlock>().ToArray();
                 double max=cells.Sum(b=>(double)b.MaxStoredPower),stored=cells.Sum(b=>(double)b.CurrentStoredPower);
                 battery=max>0 ? (100*stored/max).ToString("0")+"%  "+stored.ToString("0.0")+" MWh" : "NO BATTERY";
                 batteryLevel=max>0 ? (float)(stored/max) : 0;
-                bool hasTanks=ship.CubeGrid.GetFatBlocks().OfType<Sandbox.Game.Entities.Blocks.MyGasTank>()
+                bool hasTanks=grid.GetFatBlocks().OfType<Sandbox.Game.Entities.Blocks.MyGasTank>()
                     .Any(t=>t.BlockDefinition.StoredGasId.SubtypeName=="Hydrogen");
                 hydrogen=hasTanks ? Percent("controlled_hydrogen_capacity") : "NO TANK";
                 hydrogenLevel=hasTanks ? Level("controlled_hydrogen_capacity") : 0;
@@ -148,7 +150,17 @@ namespace SpaceEngineersVR.Player
                 { selected = definition.DisplayNameText; icons = definition.Icons; }
             }
             string ammo = piloting ? Patches.BuildInfoBridge.StatusText(item?.IconText?.ToString()) : weapon?.GunBase is Sandbox.Game.Weapons.MyGunBase gun ? WeaponAmmo.Count(gun) : "";
-            if(!piloting && block==null && weapon==null) { selected=null; icons=null; ammo=null; }
+            if(turret!=null)
+            {
+                var definition=MyDefinitionManager.Static.TryGetDefinition(turret.BlockDefinition.Id,out MyDefinitionBase turretDefinition) ? turretDefinition:null;
+                selected=definition?.DisplayNameText ?? turret.BlockDefinition.Id.SubtypeName;
+                icons=definition?.Icons;
+                RemoteCombat.ReadAmmo(turret,out int remaining,out int capacity);
+                float reload=turret.GetGunReloadFactor();
+                ammo=reload<1 ? "Reload "+Math.Round(reload*100)+"%" :
+                    remaining>=0 && capacity>0 ? remaining+"/"+capacity : null;
+            }
+            if(!piloting && turret==null && block==null && weapon==null) { selected=null; icons=null; ammo=null; }
             if (InputRouter.Mode == InputMode.Clipboard) selected = "Blueprint preview";
             if (VoxelTools.Current is VoxelTool tool && tool.Selected(out var material, out var materialIcon))
             { selected = material; icons = materialIcon == null ? null : new[] { materialIcon }; }
@@ -159,7 +171,7 @@ namespace SpaceEngineersVR.Player
                 Speed=Stat("controlled_speed")?.GetValueString() ?? "--",
                 SpeedLevel=Level("controlled_speed"),
                 NaturalGravity=Stat("natural_gravity")?.GetValueString(), ArtificialGravity=Stat("artificial_gravity")?.GetValueString() };
-            view.Piloting=piloting;
+            view.Piloting=piloting; view.Turret=turret!=null;
             if(piloting) ReadShipEquipment(ship.GridSelectionSystem?.CurrentGuns,view,ResolveDefinition);
             if(piloting && Patches.BuildInfoBridge.ShipToolFill(out float toolFill,out string toolIcon))
             { view.ShipToolLevel=toolFill; view.ShipTool=Math.Round(toolFill*100)+"%"; view.ShipToolIcon=toolIcon; }
@@ -363,8 +375,8 @@ namespace SpaceEngineersVR.Player
                 StateIcon(target,s.Piloting ? "HandbrakeCenter":"Magboot",s.Piloting ? s.ShipPark:s.Magboots,368,3);
                 if(s.Transmitting) target.Icon(VoiceMarkers.Icon,451,5,28,Color.White);
                 int[] order={0,3,1,2};
-                // On foot the personal gauges wrap to the empty second row; piloting needs that row for ship gauges.
-                bool wrap=!s.Piloting;
+                // Grid gauges use the second row during ship or turret control.
+                bool wrap=!s.Piloting && !s.Turret;
                 int pitch=!wrap && s.FoodEnabled ? 78 : 88;
                 for(int i=0;i<4;i++) Gauge(target,art[order[i]],s.Levels?[order[i]] ?? 0,s.Values?[order[i]] ?? "--",22+i*pitch,52,colors[order[i]]);
                 Bottles(target,s.OxygenBottles,s.OxygenRefilling,22+2*pitch,95,colors[1]);
@@ -373,7 +385,8 @@ namespace SpaceEngineersVR.Player
                 GravityReadout(target,s,490,180);
                 int extraX=wrap ? 22:22+4*pitch,extraY=wrap ? 153:52;
                 InventoryGauge(target,s,extraX,extraY);
-                if(s.FoodEnabled) Gauge(target,"FoodIcon",s.FoodLevel,s.Food ?? "--",extraX+pitch,extraY,Color.Tan);
+                if(s.FoodEnabled) Gauge(target,"FoodIcon",s.FoodLevel,s.Food ?? "--",
+                    extraX+(s.Turret && string.IsNullOrEmpty(s.Inventory) ? 0:pitch),extraY,Color.Tan);
                 if(s.Notices.Length==0)
                 {
                     float environmentX=EnvironmentReadout(target,"OxygenIcon",s.EnvironmentOxygen,18,310,colors[1]);
@@ -386,23 +399,26 @@ namespace SpaceEngineersVR.Player
                     environmentX=BuffReadout(target,s,environmentX,310);
                     if(s.EmpImmunity!=null) EnvironmentReadout(target,"EMPImmunity",s.EmpImmunity,environmentX,310,Color.LightCyan);
                 }
-                if(s.Piloting)
+                if(s.Piloting || s.Turret)
                 {
-                    EquipmentReadout(target,s,18,252,374,48);
+                    EquipmentReadout(target,s,18,252,s.Turret ? 604:374,48);
                     Gauge(target,"Battery",s.ShipBatteryLevel,Compact(s.ShipBattery),22,153,colors[3]);
                     Gauge(target,"EnergyIcon",s.ShipLoadLevel,s.ShipLoad,22+pitch,153,colors[3],false);
                     Gauge(target,"HydrogenIcon",s.ShipHydrogenLevel,Compact(s.ShipHydrogen),22+2*pitch,153,colors[2]);
-                    ToolGauge(target,s,22+3*pitch,153);
-                    using(var rightAligned=new StringFormat { Alignment=StringAlignment.Far,FormatFlags=StringFormatFlags.NoWrap,Trimming=StringTrimming.EllipsisCharacter })
+                    if(!s.Turret)
                     {
-                        target.Instrument(396,234,()=>g.DrawString(s.ShipBattery ?? "--",small,Brushes.LightCyan,new System.Drawing.RectangleF(396,234,226,26),rightAligned));
-                        target.Instrument(396,259,()=>g.DrawString(s.ShipEndurance ?? "--",small,Brushes.LightCyan,new System.Drawing.RectangleF(396,259,226,26),rightAligned));
-                        string mass=s.ShipMass ?? "--";
-                        float massWidth=Math.Min(198,g.MeasureString(mass,small).Width);
-                        target.Instrument(424,284,()=> {
-                            target.Icon(NativeSprites.Hud("Mass"),622-massWidth-28,286,22,Color.LightCyan);
-                            g.DrawString(mass,small,Brushes.LightCyan,new System.Drawing.RectangleF(424,284,198,26),rightAligned);
-                        });
+                        ToolGauge(target,s,22+3*pitch,153);
+                        using(var rightAligned=new StringFormat { Alignment=StringAlignment.Far,FormatFlags=StringFormatFlags.NoWrap,Trimming=StringTrimming.EllipsisCharacter })
+                        {
+                            target.Instrument(396,234,()=>g.DrawString(s.ShipBattery ?? "--",small,Brushes.LightCyan,new System.Drawing.RectangleF(396,234,226,26),rightAligned));
+                            target.Instrument(396,259,()=>g.DrawString(s.ShipEndurance ?? "--",small,Brushes.LightCyan,new System.Drawing.RectangleF(396,259,226,26),rightAligned));
+                            string mass=s.ShipMass ?? "--";
+                            float massWidth=Math.Min(198,g.MeasureString(mass,small).Width);
+                            target.Instrument(424,284,()=> {
+                                target.Icon(NativeSprites.Hud("Mass"),622-massWidth-28,286,22,Color.LightCyan);
+                                g.DrawString(mass,small,Brushes.LightCyan,new System.Drawing.RectangleF(424,284,198,26),rightAligned);
+                            });
+                        }
                     }
                 }
                 else EquipmentReadout(target,s,18,244,604,56);
@@ -681,7 +697,7 @@ namespace SpaceEngineersVR.Player
             }
             catch (Exception ex) { drawn=null; recovery.Fail(ex,"Essential HUD disabled"); RenderRecovery.Quietly(()=>canvas?.Hide()); }
         }
-        public static void Reset() { snapshot=null; notice=null; nextSample=DateTime.MinValue; seen.Clear(); entries.Clear(); takeover.Reset(); NativeNotices.Reset(); }
+        public static void Reset() { snapshot=null; shipGrid=null; notice=null; nextSample=DateTime.MinValue; seen.Clear(); entries.Clear(); takeover.Reset(); NativeNotices.Reset(); }
         private static float shownAlpha=-1;
         public static void Hide() { canvas?.Hide(); shownAlpha=-1; }
     }

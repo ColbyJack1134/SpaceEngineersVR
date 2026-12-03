@@ -779,6 +779,11 @@ namespace SpaceEngineersVR.Diagnostics
                 wrist.Status.Piloting=true;
                 wrist.Status.Selected="Gatling Gun"; wrist.Status.Icons=new[] {@"Textures\GUI\Icons\Cubes\gatling_gun.dds"}; wrist.Status.Ammo="2,400";
                 WristPreview(device,canvas,wrist,output,"wrist-ship-preview");
+                wrist.Status.Piloting=false; wrist.Status.Turret=true; wrist.Status.Ammo="Reload 35%";
+                wrist.Status.Inventory="46%"; wrist.Status.InventoryLevel=.46f;
+                WristPreview(device,canvas,wrist,output,"wrist-turret-preview");
+                wrist.Status.Turret=false; wrist.Status.Piloting=true; wrist.Status.Ammo="2,400";
+                wrist.Status.Inventory=null; wrist.Status.InventoryLevel=0;
                 wrist.Status.Selected="Very long selected ship weapon name"; wrist.Status.Ammo="2,400,000";
                 WristPreview(device,canvas,wrist,output,"wrist-long-equipment-preview");
                 wrist.Status.Selected="Ship Welder"; wrist.Status.Icons=new[] {@"Textures\GUI\Icons\Cubes\Welder.dds"}; wrist.Status.Ammo=null;
