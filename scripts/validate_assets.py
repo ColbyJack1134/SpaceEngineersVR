@@ -20,6 +20,7 @@ mode_types = {
     "button": {"click": "boolean", "touch": "boolean"},
     "trigger": {"pull": "vector1", "click": "boolean", "touch": "boolean"},
     "force_sensor": {"force": "vector1"},
+    "grab": {"grab": "boolean"},
     "scalar_constant": {"value": "vector1"},
     "joystick": {"position": "vector2", "click": "boolean"},
     "trackpad": {"position": "vector2", "click": "boolean", "touch": "boolean"},
@@ -124,7 +125,7 @@ def validate_device(binding, profile, name):
                     continue
                 mode = item["mode"]
                 device_type = capabilities["type"]
-                expected = {"trigger": ("trigger",), "force_sensor": ("trigger", "trackpad"),
+                expected = {"trigger": ("trigger",), "force_sensor": ("trigger", "trackpad"), "grab": ("trigger",),
                             "joystick": ("joystick",), "trackpad": ("trackpad",), "dpad": ("trackpad", "joystick"),
                             "scalar_constant": ("button",), "button": ("button", "trigger", "trackpad", "joystick")}
                 assert device_type in expected[mode], f"Unsupported {mode} on {path} in {name}"

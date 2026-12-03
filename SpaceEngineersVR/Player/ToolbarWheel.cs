@@ -110,7 +110,7 @@ namespace SpaceEngineersVR.Player
                     else
                     {
                         Patches.BuildVisionBridge.Update(controls.MenuPage.Position,controls.MenuNavigate.Position,controls.Interact.HasPressed,controls.Unequip.HasPressed,
-                            controls.LeftGripPressure.RawPosition.X>.5f || controls.RightGripPressure.RawPosition.X>.5f,controls.Primary.IsPressed,
+                            controls.GripPressed(Player.HandL,.5f) || controls.GripPressed(Player.HandR,.5f),controls.Primary.IsPressed,
                             BuildVisionHand,
                             left=>(left ? Player.HandL:Player.HandR).Vibrate(0,0.025f,90,0.2f));
                         Publish();

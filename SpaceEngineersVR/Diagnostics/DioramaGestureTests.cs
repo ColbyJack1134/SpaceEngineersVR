@@ -8,7 +8,7 @@ using VRageMath;
 
 namespace SpaceEngineersVR.Diagnostics
 {
-    internal static class DioramaGestureTests
+    public static class DioramaGestureTests
     {
         private static readonly Vector3D Mid=new Vector3D(0,-.1,-.6),Center=new Vector3D(.1,-.2,-1);
         private static void Require(bool condition,string message) { if(!condition) throw new Exception(message); }

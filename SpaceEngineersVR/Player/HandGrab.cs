@@ -35,7 +35,6 @@ namespace SpaceEngineersVR.Player
         private static Hand For(Controller hand) => hands[hand==Player.HandL ? 0:1];
         private static Controller Other(Controller hand) => hand==Player.HandL ? Player.HandR:Player.HandL;
         private static float Trigger(Controller hand) => (hand==Player.HandL ? Controls.Static.LeftTriggerPressure:Controls.Static.PointerPressure).RawPosition.X;
-        private static float Grip(Controller hand) => (hand==Player.HandL ? Controls.Static.LeftGripPressure:Controls.Static.RightGripPressure).RawPosition.X;
         private static Control.Analog Stick(Controller hand,bool flying) => flying ? (hand==Player.HandL ? Controls.Static.ThrustLRFB:Controls.Static.ThrustRotate):
             hand==Player.HandL ? Controls.Static.WalkLongitudinal:Controls.Static.WalkRotate;
         internal static void ToggleSnap()
@@ -70,7 +69,7 @@ namespace SpaceEngineersVR.Player
             foreach(var controller in new[] {Player.HandL,Player.HandR})
             {
                 var hand=For(controller);
-                hand.Grip=Grip(controller)>(hand.Grip ? GripRelease:GripPress);
+                hand.Grip=Controls.Static.GripPressed(controller,hand.Grip ? GripRelease:GripPress);
             }
             // A held grid survives the radial wheel (snap toggle) but not menus, seats, ladders, tools or the third person view.
             bool keep=Main.VrActive && !RemoteView.Immersive && character!=null && !character.IsDead && !character.IsSitting && !character.IsOnLadder &&

@@ -6,7 +6,7 @@ using VRageMath;
 
 namespace SpaceEngineersVR.Diagnostics
 {
-    internal static class CockpitCaptureTests
+    public static class CockpitCaptureTests
     {
         private static void Require(bool value,string reason) { if(!value) throw new Exception(reason); }
         public static void Run(Action<string> log)
@@ -80,6 +80,7 @@ namespace SpaceEngineersVR.Diagnostics
             hands[0].Reset();
             Require(hands[1].Held==0,"Releasing one hand released the other");
             GripPresses();
+            IndexGripPresses();
             DualPresses();
             RestingGrip();
             NearMisses();
@@ -400,6 +401,23 @@ namespace SpaceEngineersVR.Diagnostics
             Require(Vector3D.Distance(lamp.Translation,world.Translation+world.Up*.05)<.00001 && lamp.Forward==world.Forward && lamp.Up==world.Up,
                 "Helmet beam lost headset direction or eye-relative light offset");
             log("PASS cockpit capture: deliberate trigger, partial/full release, no seat-to-power slide, 180-frame seat movement, pullaway/focus/tracking cancellation, firing ownership, independent hands; hinged travel and detents; gentle movement pulses; left temple and headset light transform.");
+        }
+        private static void IndexGripPresses()
+        {
+            var hand=new CockpitTouch.Hand();
+            var resting=new InteractionInput(true,.3f,0,true,true,gripDown:false,gripCanPress:true);
+            hand.Sample(true,resting,"Panel",0,guarded:true);
+            Require(!hand.Pressed && hand.Reserving,"Pre-click Index squeeze did not reserve flight input");
+            var grab=new InteractionInput(true,.3f,0,true,true,gripDown:true,gripCanPress:true);
+            hand.Sample(true,grab,"Panel",0,guarded:true);
+            Require(hand.Pressed,"Index grab did not press a near control below the raw force threshold");
+            hand.Sample(true,grab.Select(true),"Other",1);
+            Require(!hand.Pressed,"Held Index grab transferred to another control");
+            hand.Sample(true,resting,"Other",1);
+            hand.Sample(true,grab,"Other",1);
+            Require(hand.Pressed,"Index grab did not rearm after release");
+            var other=new InteractionInput(true,.3f,0,true,true);
+            Require(!other.Down,"Non-Index grip changed below its force threshold");
         }
         private static void GripPresses()
         {

@@ -124,7 +124,9 @@ namespace SpaceEngineersVR.Player
 
             }
             if (InputRouter.Mode != InputMode.Menu) { Release(); pointer.Reset(); leftGrip.Block(); return; }
-            leftGrip.Update(controls.LeftGripPressure.Active,controls.LeftGripPressure.RawPosition.X>.55f);
+            bool digitalLeftGrip=controls.UsesIndexGrip(Player.HandL);
+            leftGrip.Update(digitalLeftGrip || controls.LeftGripPressure.Active,
+                controls.GripPressed(Player.HandL,.55f));
             pointer.Update(Aimed(Player.HandR),Aimed(Player.HandL),held || secondaryHeld || FloatingMenu.OwnsInput || FloatingKeyboard.Dragging);
             var hand=pointer.Hand;
             if (!Common.Config.ControllerMenuPointer || !hand.pose.isTracked || MenuKeyboard.IsOpen || FloatingMenu.OwnsInput)
@@ -160,7 +162,8 @@ namespace SpaceEngineersVR.Player
             // The other hand's grip and trigger are Shift and Ctrl.
             var other=pointer.Other;
             bool otherLeft=other==Player.HandL;
-            Modifiers(other.pose.isTracked && (otherLeft ? controls.LeftGripPressure:controls.RightGripPressure).Position.X>.55f,
+            Modifiers(other.pose.isTracked && (controls.UsesIndexGrip(other) ? controls.GripClick(other).IsPressed:
+                (otherLeft ? controls.LeftGripPressure:controls.RightGripPressure).Position.X>.55f),
                 other.pose.isTracked && (otherLeft ? controls.LeftTriggerPressure:controls.PointerPressure).Position.X>.55f);
             if (click && !held) { mouse_event(2,0,0,0,UIntPtr.Zero); held=true; }
             if (!clickHeld && held) { mouse_event(4,0,0,0,UIntPtr.Zero); held=false; checkTextFocus=true; }

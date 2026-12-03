@@ -198,9 +198,8 @@ namespace SpaceEngineersVR.Player
             {
                 var g=grips[i]; var hand=i==0 ? Player.HandR:Player.HandL;
                 bool available=allowed && hand.pose.isTracked && !HelmetHud.Consumes(hand) && !HandInteraction.Owns(hand);
-                float pressure=(i==0 ? c.RightGripPressure:c.LeftGripPressure).RawPosition.X;
                 MyLadder ladder=null; int rung=0; float offset=0; bool near=false;
-                bool down=pressure>.55f;
+                bool down=c.GripPressed(hand,.55f);
                 if(available && down && !g.Held && TrackedArms.TryFreeBarGrip(hand,out var region))
                     near=Nearest(character,region.End,out ladder,out rung,out offset);
                 if(g.Capture.Update(available,down,near,true))

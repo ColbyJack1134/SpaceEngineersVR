@@ -59,6 +59,7 @@ namespace SpaceEngineersVR.Player
         public readonly Analog PointerPressure;
         public readonly Analog LeftTriggerPressure;
         public readonly Analog LeftGripPressure,RightGripPressure;
+        public readonly Button IndexLeftGrip;
         public readonly Button Secondary;
         public readonly Button Reload;
         public readonly Button Unequip;
@@ -112,9 +113,15 @@ namespace SpaceEngineersVR.Player
         private readonly HashSet<ulong> continuingOrigins = new HashSet<ulong>();
         private int diagnosticTicks;
 
-        // No left grip click action exists; it is derived from the pull.
+        // Other controllers derive the left grip click from pressure.
         private readonly Button leftGripClick=new Button(0);
         internal Button GripClick(Controller hand) => hand==Player.HandR ? Secondary : leftGripClick;
+        internal bool UsesIndexGrip(Controller hand) => hand.IsIndex && (hand==Player.HandL ? IndexLeftGrip.Active:Secondary.Active);
+        internal bool GripPressed(Controller hand,float threshold) => UsesIndexGrip(hand) ? GripClick(hand).RawPressed:
+            (hand==Player.HandR ? RightGripPressure:LeftGripPressure).RawPosition.X>threshold;
+        // Camera gestures read grip as a 0..1 signal; Index Grab supplies its hold state.
+        internal float GestureGrip(Controller hand) => UsesIndexGrip(hand) ? (GripClick(hand).RawPressed ? 1f:0f):
+            (hand==Player.HandR ? RightGripPressure:LeftGripPressure).RawPosition.X;
         internal Button Fire => Handedness.Swapped ? LeftClick : Primary;
         internal Analog FirePressure => Handedness.Swapped ? LeftTriggerPressure : PointerPressure;
         internal Analog ActionGripPressure => Handedness.Swapped ? LeftGripPressure : RightGripPressure;
@@ -176,6 +183,7 @@ namespace SpaceEngineersVR.Player
             LeftTriggerPressure = new Analog("/actions/common/in/LeftTriggerPressure",.55f);
             LeftGripPressure = new Analog("/actions/common/in/LeftGripPressure",InteractionInput.GripThreshold);
             RightGripPressure = new Analog("/actions/common/in/RightGripPressure",InteractionInput.GripThreshold);
+            IndexLeftGrip = new Button("/actions/common/in/IndexLeftGrip");
             Secondary = new Button("/actions/common/in/Secondary");
             Reload = new Button("/actions/common/in/Reload");
             Unequip = new Button("/actions/common/in/Unequip");
@@ -234,7 +242,8 @@ namespace SpaceEngineersVR.Player
             var thrustTrigger=ThrustTrigger;
             foreach (var analog in analogs)
                 if(!swapped || analog!=ThrustUp && analog!=ThrustDown) analog.Update(locomotion.Contains(analog) || analog==thrustTrigger ? continuingOrigins : null);
-            leftGripClick.UpdateFrom(LeftGripPressure,.55f,.45f);
+            if(Player.HandL?.IsIndex==true && IndexLeftGrip.Active) leftGripClick.Mirror(true,IndexLeftGrip);
+            else leftGripClick.UpdateFrom(LeftGripPressure,.55f,.45f);
             if(swapped && Handedness.SeatedBuilding)
             {
                 ThrustUp.AcceptSample(default(InputAnalogActionData_t)); ThrustDown.AcceptSample(default(InputAnalogActionData_t));

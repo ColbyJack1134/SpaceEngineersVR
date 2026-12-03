@@ -25,6 +25,15 @@
           "path": "/user/hand/left/input/grip"
         },
         {
+          "path": "/user/hand/left/input/grip",
+          "mode": "grab",
+          "inputs": {
+            "grab": {
+              "output": "/actions/common/in/IndexLeftGrip"
+            }
+          }
+        },
+        {
           "inputs": {
             "force": {
               "output": "/actions/common/in/RightGripPressure"
@@ -70,17 +79,12 @@
         },
         {
           "inputs": {
-            "click": {
+            "grab": {
               "output": "/actions/common/in/Secondary"
             }
           },
-          "mode": "button",
-          "path": "/user/hand/right/input/grip",
-          "parameters": {
-            "force_input": "force",
-            "click_activate_threshold": "0.8",
-            "click_deactivate_threshold": "0.7"
-          }
+          "mode": "grab",
+          "path": "/user/hand/right/input/grip"
         },
         {
           "inputs": {
@@ -208,17 +212,12 @@
         },
         {
           "inputs": {
-            "click": {
+            "grab": {
               "output": "/actions/flying/in/ThrustRoll"
             }
           },
-          "mode": "button",
-          "path": "/user/hand/right/input/grip",
-          "parameters": {
-            "force_input": "force",
-            "click_activate_threshold": "0.8",
-            "click_deactivate_threshold": "0.7"
-          }
+          "mode": "grab",
+          "path": "/user/hand/right/input/grip"
         }
       ]
     },
@@ -226,17 +225,12 @@
       "sources": [
         {
           "inputs": {
-            "click": {
+            "grab": {
               "output": "/actions/walking/in/CrouchOrClimbDown"
             }
           },
-          "mode": "button",
-          "path": "/user/hand/left/input/grip",
-          "parameters": {
-            "force_input": "force",
-            "click_activate_threshold": "0.8",
-            "click_deactivate_threshold": "0.7"
-          }
+          "mode": "grab",
+          "path": "/user/hand/left/input/grip"
         },
         {
           "inputs": {
@@ -301,16 +295,11 @@
         },
         {
           "path": "/user/hand/left/input/grip",
-          "mode": "button",
+          "mode": "grab",
           "inputs": {
-            "click": {
+            "grab": {
               "output": "/actions/menu/in/WheelPreviousPage"
             }
-          },
-          "parameters": {
-            "force_input": "force",
-            "click_activate_threshold": "0.8",
-            "click_deactivate_threshold": "0.7"
           }
         }
       ]

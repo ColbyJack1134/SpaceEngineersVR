@@ -1,6 +1,7 @@
 """Derive motion-controller defaults from the shipped Touch action layout."""
 import copy
 import json
+import sys
 from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parents[1] / "SpaceEngineersVR/Assets/Controls"
@@ -60,7 +61,11 @@ def save(result):
                 merged[key] = item
         group["sources"] = list(merged.values())
     path = ASSETS / ("binding_" + result["controller_type"] + ".json")
-    path.write_text(json.dumps(result, indent=2) + "\n")
+    content = json.dumps(result, indent=2) + "\n"
+    if "--check" in sys.argv:
+        assert path.read_text() == content, f"Generated binding differs: {path.name}"
+    else:
+        path.write_text(content)
 
 
 def terminal(result, path):
@@ -82,11 +87,14 @@ def generate():
                     item["mode"] = "force_sensor"
                     item["inputs"] = {"force": item["inputs"]["pull"]}
                 else:
-                    item["parameters"] = {"force_input": "force", "click_activate_threshold": "0.8",
-                                          "click_deactivate_threshold": "0.7"}
+                    item["mode"] = "grab"
+                    item["inputs"] = {"grab": item["inputs"]["click"]}
             elif item["path"] == left + "trackpad":
                 item["parameters"] = {"force_input": "force", "click_activate_threshold": "0.5",
                                       "click_deactivate_threshold": "0.4"}
+    common = index["bindings"]["/actions/common"]["sources"]
+    left_grip = next(i for i, item in enumerate(common) if item["inputs"].get("force", {}).get("output") == NAMES["/actions/common/in/leftgrippressure"])
+    common.insert(left_grip + 1, source(left + "grip", "grab", {"grab": "/actions/common/in/IndexLeftGrip"}))
     save(index)
 
     ev1_paths = {left + "x": left + "a", left + "y": left + "b",
@@ -109,6 +117,9 @@ def generate():
                    left + "joystick": left + "thumbstick",
                    right + "joystick": right + "thumbstick"}
     frame = profile("frame_controller", "Steam Frame", frame_paths)
+    for item in frame["bindings"]["/actions/menu"]["sources"]:
+        if item["inputs"].get("click", {}).get("output") == NAMES["/actions/menu/in/keyboardfallback"]:
+            item["path"] = right + "y"
     # Bumper wheels open on a tap or a hold; Touch Y keeps its hold-only QuickMenu.
     for item in frame["bindings"]["/actions/common"]["sources"]:
         for value in item["inputs"].values():

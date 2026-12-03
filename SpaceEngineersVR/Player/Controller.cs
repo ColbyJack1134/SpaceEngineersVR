@@ -16,6 +16,7 @@ namespace SpaceEngineersVR.Player
         private Matrix calibration = Matrix.Identity;
         private bool gripResolved;
         public string ProfileName { get; private set; }="default";
+        public bool IsIndex { get; private set; }
         public string GripSource { get; private set; }="raw";
         public bool IsLeft => handPath.EndsWith("left");
         public string CalibrationKey => "grip/"+(IsLeft ? "left/":"right/")+ProfileName;
@@ -49,11 +50,15 @@ namespace SpaceEngineersVR.Player
 
         public override void MainUpdate()
         {
-            if (aimDevice != deviceId) { aimDevice=deviceId; Unresolve(); }
+            if (aimDevice != deviceId) { aimDevice=deviceId; IsIndex=false; Unresolve(); }
             if (!pose.isConnected || (aimResolved && gripResolved) || aimRetry++ % 120 != 0) return;
             var error=ETrackedPropertyError.TrackedProp_Success;
             var model=new StringBuilder(1024);
             OpenVR.System.GetStringTrackedDeviceProperty(deviceId,ETrackedDeviceProperty.Prop_RenderModelName_String,model,1024,ref error);
+            var controllerType=new StringBuilder(64);
+            var typeError=ETrackedPropertyError.TrackedProp_Success;
+            OpenVR.System.GetStringTrackedDeviceProperty(deviceId,ETrackedDeviceProperty.Prop_ControllerType_String,controllerType,64,ref typeError);
+            IsIndex=typeError==ETrackedPropertyError.TrackedProp_Success && controllerType.ToString()=="knuckles";
             ulong source=0;
             if (error!=ETrackedPropertyError.TrackedProp_Success || OpenVR.RenderModels==null ||
                 OpenVR.Input.GetInputSourceHandle(handPath,ref source)!=EVRInputError.None) return;

@@ -38,7 +38,8 @@ namespace SpaceEngineersVR.Player
         internal static bool ToolEquipped => InputRouter.TrackedItems && MySession.Static?.LocalCharacter is MyCharacter character &&
             MySession.Static.ControlledEntity==character && (character.CurrentWeapon is MyEngineerToolBase || character.CurrentWeapon is MyHandDrill) &&
             !EmptyHand(character);
-        internal static bool GripModifier => Controls.Static.ActionGripPressure.CanPress && Controls.Static.ActionGripPressure.RawPosition.X>.5f;
+        internal static bool GripModifier => Controls.Static.UsesIndexGrip(Handedness.ActionHand) ? Controls.Static.ActionGripClick.IsPressed:
+            Controls.Static.ActionGripPressure.CanPress && Controls.Static.ActionGripPressure.RawPosition.X>.5f;
         internal static bool ToolModifier => ToolEquipped && GripModifier;
 
         internal static bool HideUseRay => MySession.Static?.LocalCharacter?.CurrentWeapon is MyAutomaticRifleGun && !(VoxelTools.Current is DigiTool) || ToolEquipped && (Supported || ToolContactActive);

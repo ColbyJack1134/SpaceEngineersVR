@@ -197,7 +197,7 @@ namespace SpaceEngineersVR.Player
         {
             if(!Active) return;
             var c=Controls.Static;
-            float left=c.LeftGripPressure.RawPosition.X,right=c.RightGripPressure.RawPosition.X;
+            float left=c.GestureGrip(Player.HandL),right=c.GestureGrip(Player.HandR);
             if(left<=InteractionInput.GripReleased && right<=InteractionInput.GripReleased) consumed=false;
             bool allowed=InputRouter.Gameplay && !Main.MenuOpen && !HelmetHud.ViewGestureHeld &&
                 !PlacementControls.Adjusting && !FloatingWindows.OwnsInput && !SpatialUi.OwnsRight &&

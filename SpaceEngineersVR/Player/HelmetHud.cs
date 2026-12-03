@@ -132,10 +132,10 @@ namespace SpaceEngineersVR.Player
             Reveal=active && Markers && (Mode==2 || (nearLeft && !leftGun || nearRight && !rightGun) && DateTime.UtcNow>=revealPauseUntil);
             bool visorPressed=visorGesture.Update(active && Player.HandR.pose.isTracked && c.Secondary.Active,
                 rightGesture.Inside,c.Secondary.RawPressed,CameraRig.Detached,
-                CameraRig.Detached && c.LeftGripPressure.RawPosition.X>InteractionInput.GripEngaged && c.RightGripPressure.RawPosition.X>InteractionInput.GripEngaged,DateTime.UtcNow);
-            float grip=c.LeftGripPressure.RawPosition.X;
-            if(grip<=InteractionInput.GripReleased) ViewGestureHeld=false;
-            leftGrip.Update(active && Player.HandL.pose.isTracked && c.LeftGripPressure.Active,grip>.55f);
+                CameraRig.Detached && c.GestureGrip(Player.HandL)>InteractionInput.GripEngaged &&
+                c.GestureGrip(Player.HandR)>InteractionInput.GripEngaged,DateTime.UtcNow);
+            if(!c.GripPressed(Player.HandL,InteractionInput.GripReleased)) ViewGestureHeld=false;
+            leftGrip.Update(active && Player.HandL.pose.isTracked && (c.UsesIndexGrip(Player.HandL) || c.LeftGripPressure.Active),c.GripPressed(Player.HandL,.55f));
             if(leftGrip.Pressed && InputRouter.Gameplay && !CockpitControls.Held(Player.HandL) &&
                 !CockpitTouch.Owns(Player.HandL) && NearTemple(Player.HandL.GripTracking,Player.Headset.pose.deviceToAbsolute.matrix,true))
             {

@@ -117,6 +117,25 @@ namespace SpaceEngineersVR.Diagnostics
                 input.Update(input.Read(c,true,false),true,near,now); input.Consume(c,true);
                 Require(input.Primary && !c.Primary.IsPressed,"Light-squeeze target acquisition failed to arm the full click");
             }
+            var indexControls=ControlsForTest(); var indexInput=new LcdInput();
+            Poll(indexControls,0,0,right:false);
+            indexControls.LeftGripClick.AcceptSample(new InputDigitalActionData_t { bActive=true,bState=false });
+            indexInput.Update(indexInput.Read(indexControls,false,false,index:true),true,true,now);
+            Poll(indexControls,0,.3f,right:false);
+            indexControls.LeftGripClick.AcceptSample(new InputDigitalActionData_t { bActive=true,bState=true });
+            Require(!indexInput.Read(indexControls,false,false).Grip && indexInput.Read(indexControls,false,false,index:true).Grip,
+                "Index LCD grip did not use its digital grab independently of other controllers");
+            indexInput.Update(indexInput.Read(indexControls,false,false,index:true),true,true,now);
+            Require(indexInput.Secondary,"Index LCD grab failed below the raw pressure threshold");
+            indexControls.LeftGripPressure.AcceptSample(default(InputAnalogActionData_t));
+            indexInput.Update(indexInput.Read(indexControls,false,false,index:true),false,true,now);
+            indexControls.LeftGripClick.AcceptSample(new InputDigitalActionData_t { bActive=true,bState=false });
+            indexInput.Update(indexInput.Read(indexControls,false,false,index:true),false,true,now);
+            Require(!indexInput.Reserved,"Digital-only Index grip retained LCD ownership after release");
+            Poll(indexControls,0,.6f,right:false);
+            indexControls.LeftGripClick.AcceptSample(default(InputDigitalActionData_t));
+            Require(!indexInput.Read(indexControls,false,false,index:false).Grip,
+                "Unbound Index Grab bypassed the non-Index pressure threshold");
             var controls=ControlsForTest(); var state=new LcdInput();
             Poll(controls,.8f,0);
             state.Update(state.Read(controls,true,false),true,false,now);

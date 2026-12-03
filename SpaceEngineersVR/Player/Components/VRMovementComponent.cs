@@ -485,7 +485,7 @@ namespace SpaceEngineersVR.Player.Components
             bool secondaryAllowed=!HelmetHud.ProtectsFire && !InputRouter.RadialOpen && (!turret || ShipTargeting.CanLock(controlledEntity)) && !FloatingWindows.OwnsInput && !BlockInspection.ConsumesSecondary &&
                 !PlacementControls.OwnsTools && !CockpitControls.Adjusting && !TouchScreenBridge.OwnsInput && !ArthurLcdBridge.Owns(action);
             // The action grip is also the roll modifier, so in ships a tap toggles only with the right stick centred.
-            ClearTerrain.Update(Common.Config.ClearTerrainToggle && secondaryAllowed && !turret,WeaponHandling.GripModifier,controls.ActionGripPressure.RawPosition.X>.5f,
+            ClearTerrain.Update(Common.Config.ClearTerrainToggle && secondaryAllowed && !turret,WeaponHandling.GripModifier,controls.GripPressed(Handedness.ActionHand,.5f),
                 controls.Fire.IsPressed || uiOwnsAction || ship && !gripSecondary);
             bool secondaryPressed=secondaryAllowed && (stickSecondary.Held || chord && !lockChord || !(ship || turret) && grip.IsPressed && gripSecondary ||
                 controls.Fire.IsPressed && ClearTerrain.Active);

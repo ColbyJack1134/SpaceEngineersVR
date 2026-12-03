@@ -377,6 +377,11 @@
       "requirement": "optional"
     },
     {
+      "name": "/actions/common/in/IndexLeftGrip",
+      "type": "boolean",
+      "requirement": "optional"
+    },
+    {
       "name": "/actions/common/in/RightGripPressure",
       "type": "vector1",
       "requirement": "optional"
@@ -524,6 +529,7 @@
       "/actions/flying/in/SeatTerminal": "Dampeners / hold jetpack",
       "/actions/common/in/LeftTriggerPressure": "Left trigger pressure",
       "/actions/common/in/LeftGripPressure": "Left grip pressure",
+      "/actions/common/in/IndexLeftGrip": "Left grip click (Index)",
       "/actions/common/in/RightGripPressure": "Right grip pressure"
     }
   ]

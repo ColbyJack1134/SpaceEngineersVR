@@ -45,19 +45,21 @@ namespace SpaceEngineersVR.Player
             pendingScroll=0; nextScroll=DateTime.MinValue;
             // Reservations survive cancellation until the physical controls are released.
         }
-        internal Sample Read(Controls c,bool right,bool flying,bool scrollEnabled=true) => Read(new Bindings(c),right,flying,scrollEnabled);
-        internal Sample Read(Bindings c,bool right,bool flying,bool scrollEnabled=true)
+        internal Sample Read(Controls c,bool right,bool flying,bool scrollEnabled=true) => Read(new Bindings(c),right,flying,scrollEnabled,
+            c.UsesIndexGrip(right ? Player.HandR:Player.HandL));
+        internal Sample Read(Bindings c,bool right,bool flying,bool scrollEnabled=true,bool index=false)
         {
             var click=right ? c.Primary:c.LeftClick;
             var pressure=right ? c.PointerPressure:c.LeftTriggerPressure;
             var gripPressure=right ? c.RightGripPressure:c.LeftGripPressure;
+            var gripClick=right ? c.Secondary:c.LeftGripClick;
             var axis=right ? (flying ? c.ThrustRotate:c.WalkRotate):(flying ? c.ThrustLRFB:c.WalkLongitudinal);
             return new Sample(click.RawPressed,pressure.RawPosition.X,
-                right ? c.Secondary.RawPressed:gripPressure.RawPosition.X>InteractionInput.GripThreshold,gripPressure.RawPosition.X,
+                right || index ? gripClick.RawPressed:gripPressure.RawPosition.X>InteractionInput.GripThreshold,gripPressure.RawPosition.X,
                 click.HasPressed || Targeted && ReserveTrigger,
-                right ? c.Secondary.HasPressed || Targeted && ReserveGrip:gripPressure.CanPress,
+                right || index ? gripClick.HasPressed || Targeted && ReserveGrip:gripPressure.CanPress,
                 scrollEnabled ? axis.RawPosition.Y:0,scrollEnabled && axis.Position.Y!=0,pressure.CanPress && (click.IsPressed || Targeted),
-                click.Active && pressure.Active,right ? c.Secondary.Active && gripPressure.Active:gripPressure.Active,axis.Active);
+                click.Active && pressure.Active,index ? gripClick.Active:right ? gripClick.Active && gripPressure.Active:gripPressure.Active,axis.Active);
         }
         internal void Update(Sample input,bool targeted,bool near,DateTime now)
         {

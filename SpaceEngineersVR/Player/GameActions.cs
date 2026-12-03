@@ -421,7 +421,7 @@ namespace SpaceEngineersVR.Player
             bool turret=RemoteView.Turret;
             bool flight=InputRouter.Flying && InputRouter.Gameplay && (!turret || RemoteView.Previous is MyShipController);
             bool alternate=character && InputRouter.Flying &&
-                !ArthurLcdBridge.Owns(Handedness.ActionHand) && (c.ThrustRoll.RawPressed || c.ActionGripPressure.RawPosition.X>.55f);
+                !ArthurLcdBridge.Owns(Handedness.ActionHand) && (c.ThrustRoll.RawPressed || c.GripPressed(Handedness.ActionHand,.55f));
             var now=DateTime.UtcNow;
             if(jumpHold.Update(character || flight,jump.HasPressed,jump.IsPressed,now,character,alternate)) { dampenerTap.Reset(); Execute(JetpackAction); }
             else if(flight && jumpHold.Tapped && jumpHold.Alternate) { dampenerTap.Reset(); Execute(RelativeDampeners); }

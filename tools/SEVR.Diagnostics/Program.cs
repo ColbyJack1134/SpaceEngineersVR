@@ -27,6 +27,8 @@ internal static class Program
             if(args.Length==3 && args[1]=="--ammo-test") { WeaponTests.Ammo(game,args[2],Console.WriteLine); return 0; }
             if(args.Length==3 && args[1]=="--paint-gun-test") { PaintGunTests.Export(game,args[2],Console.WriteLine); return 0; }
             if(args.Length==2 && args[1]=="--lcd-input-test") { LcdInputTests.Run(Console.WriteLine); return 0; }
+            if(args.Length==2 && args[1]=="--cockpit-capture-test") { CockpitCaptureTests.Run(Console.WriteLine); return 0; }
+            if(args.Length==2 && args[1]=="--camera-gesture-test") { CameraGestureTest(); return 0; }
             if(args.Length==2 && args[1]=="--keyboard-test") { KeyboardInputTests.Run(Console.WriteLine); return 0; }
             if(args.Length==2 && args[1]=="--hotkeys-test")
             {
@@ -79,6 +81,9 @@ internal static class Program
         }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
     }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void CameraGestureTest() => DioramaGestureTests.Run(Console.WriteLine);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void Warfare3(string game)
