@@ -258,7 +258,7 @@ namespace SpaceEngineersVR.Player
         private static readonly Dictionary<string,double> turretEyeHeights=new Dictionary<string,double>(StringComparer.OrdinalIgnoreCase) {
             ["Models/Cubes/Large/ArtilleryTurret.mwm"]=.7,
             ["Models/Cubes/Large/AssaultTurretReskin.mwm"]=1.3,
-            ["Models/Cubes/Large/GatlingTurret.mwm"]=.75,
+            ["Models/Cubes/Large/GatlingTurret.mwm"]=.95,
             ["Models/Cubes/Large/GatlingTurretReskin.mwm"]=1.5,
             ["Models/Cubes/Large/HeavyCalibreTurret.mwm"]=.85,
             ["Models/Cubes/Large/InteriorTurret.mwm"]=.4,
