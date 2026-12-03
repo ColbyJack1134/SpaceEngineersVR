@@ -67,7 +67,7 @@ namespace SpaceEngineersVR.Config
         private float turretAimSensitivity=2,cameraZoomSensitivity=2;
         public float TurretAimSensitivity { get => turretAimSensitivity; set => SetValue(ref turretAimSensitivity,Bound(value,.25f,4,2)); }
         public float CameraZoomSensitivity { get => cameraZoomSensitivity; set => SetValue(ref cameraZoomSensitivity,Bound(value,.25f,4,2)); }
-        private bool immersiveTurretEffects;
+        private bool immersiveTurretEffects=true;
         public bool ImmersiveTurretEffects { get => immersiveTurretEffects; set => SetValue(ref immersiveTurretEffects,value); }
         private bool inspectWithoutGrip;
         public bool InspectWithoutGrip { get => inspectWithoutGrip; set => SetValue(ref inspectWithoutGrip,value); }

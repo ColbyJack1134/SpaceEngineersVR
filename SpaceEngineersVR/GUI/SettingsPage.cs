@@ -73,7 +73,7 @@ namespace SpaceEngineersVR.GUI
                     Toggle(.27f,"Immersive turret firing effects",c.ImmersiveTurretEffects,v=>c.ImmersiveTurretEffects=v);
                     Reset(()=> { c.TurretAimSensitivity=c.CameraZoomSensitivity=2; c.RemoteFeedInterval=Config.PluginConfig.DefaultRemoteFeedInterval;
                         c.LcdCameraScale=Config.PluginConfig.DefaultLcdCameraScale; c.LcdCameraInterval=Config.PluginConfig.DefaultLcdCameraInterval;
-                        c.LcdCameraRange=Config.PluginConfig.DefaultLcdCameraRange; c.ImmersiveTurretEffects=false; });
+                        c.LcdCameraRange=Config.PluginConfig.DefaultLcdCameraRange; c.ImmersiveTurretEffects=true; });
                     break;
                 case "Third person":
                     Slider(-.24f,"Pan sensitivity",c.ThirdPersonPanSensitivity,.25f,v=>c.ThirdPersonPanSensitivity=v);
