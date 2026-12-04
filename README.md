@@ -4,7 +4,7 @@
 
 ## Space Engineers VR Plugin
 
-The complete, native-feeling VR experience for Space Engineers.
+A native-feeling VR experience for Space Engineers.
 
 Features:
 - **Interactive cockpits** - every base game and DLC cockpit, with in-game flight sticks. Inspired by [VTOL VR](https://store.steampowered.com/app/667970/VTOL_VR/)
