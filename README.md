@@ -23,7 +23,7 @@ Other features:
 - Optional NVIDIA DLAA and DLSS on Windows RTX GPUs
 - Stereo 3D, 6DOF and roomscale (obviously)
 
-Space Engineers VR supports Warfare 3. For bugs or feature requests, open an [issue](https://github.com/ColbyJack1134/SpaceEngineersVR/issues) on GitHub.
+Space Engineers VR supports Warfare 3 as the latest update. For bugs or feature requests, open an [issue](https://github.com/ColbyJack1134/SpaceEngineersVR/issues) on GitHub.
 
 ## Installation
 
