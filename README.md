@@ -23,7 +23,7 @@ Other features:
 - Optional NVIDIA DLAA and DLSS on Windows RTX GPUs
 - Stereo 3D, 6DOF and roomscale (obviously)
 
-Space Engineers VR supports Warfare 3 as the latest update. For bugs or feature requests, open an [issue](https://github.com/ColbyJack1134/SpaceEngineersVR/issues) on GitHub.
+Warfare 3 is the latest update supported by this plugin. For bugs or feature requests, open an [issue](https://github.com/ColbyJack1134/SpaceEngineersVR/issues) on GitHub.
 
 ## Installation
 
@@ -52,9 +52,9 @@ Use Pulsar's `Interim.dll` and install your distribution's `libgdiplus` package.
 
 ## Controls
 
-[Controls guide](guides/CONTROLS.md) • [Steam Frame controls guide](guides/CONTROLS-FRAME.md). Also available in game.
+[Controls guide](guides/CONTROLS.md) and [Steam Frame controls guide](guides/CONTROLS-FRAME.md). Also available in game.
 
-Controls guide made for Quest 3. Touch controllers (All quests and Rift S) and Steam Frame controllers are fully supported.
+Controls guides made for Quest 3 and Steam Frame. Touch controllers (All quests and Rift S) and Steam Frame controllers are fully supported.
 
 Other bindings provided but untested:
 - Index Controllers
