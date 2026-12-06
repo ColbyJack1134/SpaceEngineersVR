@@ -23,7 +23,7 @@ Other features:
 - Optional NVIDIA DLAA and DLSS on Windows RTX GPUs
 - Stereo 3D, 6DOF and roomscale (obviously)
 
-Warfare 3 is the latest update supported by this plugin. For bugs or feature requests, open an [issue](https://github.com/ColbyJack1134/SpaceEngineersVR/issues) on GitHub.
+Warfare 3 is the latest update supported by this plugin.
 
 ## Installation
 
@@ -86,6 +86,13 @@ If you want to see specific mods, feel free to reach out! Mod developers can add
 Mods that I think improve the VR experience:
 - [HD LCD Displays](https://steamcommunity.com/sharedfiles/filedetails/?id=3735691793)
 - [Screen Gunk Be Gone!](https://steamcommunity.com/sharedfiles/filedetails/?id=1289657379)
+
+## Issues
+
+For bugs or feature requests, open an [issue](https://github.com/ColbyJack1134/SpaceEngineersVR/issues) on GitHub. For bugs, attach the latest `SpaceEngineers_<timestamp>.log` and `SpaceEngineersVR_<timestamp>.log` from the session when it happened. Find them in:
+
+- Windows: `%APPDATA%\SpaceEngineers`
+- Native Linux: `~/.config/SpaceEngineers/`
 
 ## Credit
 
