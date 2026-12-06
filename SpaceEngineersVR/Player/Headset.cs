@@ -158,7 +158,7 @@ namespace SpaceEngineersVR.Player
             bool handLayer=remote!=null || DesktopWindow.Current!=null || (RenderFrameBridge.Surfaces!=null && System.Linq.Enumerable.Any(RenderFrameBridge.Surfaces,s=>s.WindowPose.HasValue)) || Main.MenuOpen || Main.ShowDesktopPanel || MenuKeyboard.IsOpen;
             // The hand layer shares the scene's rasterization; DLSS resamples it with the scene depth.
             var sceneSize=MyRender11.Resolution;
-            NativeHandLayer.Begin(sceneSize.X,sceneSize.Y,handLayer,rig?.ThirdPerson==true);
+            NativeHandLayer.Begin(sceneSize.X,sceneSize.Y,handLayer,rig?.ThirdPerson==true || rig?.Immersive==true);
             Dlss.BeginParts(sceneSize);
             try
             {

@@ -34,7 +34,7 @@ namespace SpaceEngineersVR.Player
             return PatchGroup.Method(PatchGroup.Type("VRageRender.MyGBufferPass"),"RecordCommandsInternal",new[] {proxy});
         }
         private static MethodBase TargetMethod() => GBufferDraw();
-        // In third person only the tracked observer gloves are hands, not the character's own.
+        // Detached views exclude the character's world-space gloves from UI depth.
         internal static void Begin(int width,int height,bool enabled,bool observer=false)
         {
             active=ready=leftDrawn=rightDrawn=false; observerOnly=observer;
